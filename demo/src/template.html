@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HataHati demo</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/bricolage-grotesque@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/hind-siliguri@5/bengali-600.css">
+<style>
+@property --rx{syntax:"<angle>";inherits:true;initial-value:50deg}
+@property --rz{syntax:"<angle>";inherits:true;initial-value:-14deg}
+@property --s{syntax:"<number>";inherits:true;initial-value:.8}
+@property --tx{syntax:"<length>";inherits:true;initial-value:0px}
+@property --ty{syntax:"<length>";inherits:true;initial-value:0px}
+:root{
+ --ink:#0f1f3d;--paper:#f3f6f5;--yellow:#ffc400;--yellow-d:#d69e00;--green:#0a7b55;--green-d:#06583c;--red:#d9372b;--mut:#5b6b80;--line:#d5dde2;--card:#fff;
+ --font:"Avenir Next","Segoe UI","Helvetica Neue",Arial,sans-serif;
+ --display:"Bricolage Grotesque Variable","Bricolage Grotesque","Hind Siliguri","Avenir Next","Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 var(--font)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+.brand{display:flex;align-items:center;gap:10px;font:800 24px var(--display);letter-spacing:-.02em}
+.brand svg{width:30px;height:30px}
+.tag{color:var(--mut);flex:1;min-width:200px;font-family:var(--display);font-weight:500}
+.pill{background:var(--yellow);color:var(--ink);font-weight:700;font-size:13px;padding:5px 12px;border-radius:99px}
+.stage{display:grid;grid-template-columns:minmax(0,392px) minmax(0,1fr);gap:28px;max-width:1100px;margin:0 auto;padding:24px 20px 60px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:1fr}}
+/* ---------- phone ---------- */
+.phone{position:relative;width:360px;height:720px;margin:0 auto;border:8px solid var(--ink);border-radius:42px;overflow:hidden;background:#dfe9e4;isolation:isolate;box-shadow:0 34px 40px -26px rgba(15,31,61,.55)}
+/* ---------- 3D city ---------- */
+.map{position:absolute;inset:0 0 338px 0;overflow:hidden;perspective:720px;perspective-origin:50% 30%;background:linear-gradient(#cfe3dc,#e3ede7 60%)}
+.map::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#dcebe6 0,rgba(220,235,230,0) 38%)}
+.world{position:absolute;left:50%;top:64%;width:0;height:0;transform-style:preserve-3d;
+ transform:rotateX(var(--rx)) rotateZ(var(--rz)) scale(var(--s)) translate3d(calc(var(--tx)*-1),calc(var(--ty)*-1),0);
+ transition:--rx 1.5s cubic-bezier(.2,.7,.2,1),--rz 1.5s cubic-bezier(.2,.7,.2,1),--s 1.5s cubic-bezier(.2,.7,.2,1),--tx .75s linear,--ty .75s linear}
+.ground{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
+.ground>svg{position:absolute;left:0;top:0;overflow:visible}
+.bx{position:absolute;transform-style:preserve-3d}
+.bx>i{position:absolute;display:block}
+.bx .sh{left:7px;top:7px;width:100%;height:100%;background:rgba(15,31,61,.2);filter:blur(4px);transform:translateZ(.5px)}
+.bx .t{left:0;top:0;width:100%;height:100%;transform:translateZ(var(--h));background:var(--top)}
+.bx .f{left:0;top:100%;width:100%;height:var(--h);transform-origin:0 0;transform:rotateX(90deg);background:var(--fr)}
+.bx .k{left:0;top:0;width:100%;height:var(--h);transform-origin:0 0;transform:rotateX(90deg);background:var(--bk)}
+.bx .l{left:0;top:0;width:var(--h);height:100%;transform-origin:0 0;transform:rotateY(-90deg);background:var(--sd)}
+.bx .r{left:100%;top:0;width:var(--h);height:100%;transform-origin:0 0;transform:rotateY(-90deg);background:var(--sd2)}
+.bx{--top:#f1f5f2;--fr:#d5e0d9;--bk:#c4d2ca;--sd:#b9c9c0;--sd2:#c9d6cf}
+.bx .f,.bx .k{background-image:repeating-linear-gradient(to bottom,transparent 0 7px,rgba(255,255,255,.28) 7px 9px)}
+.bx.campus{--top:#2c4a7e;--fr:#1b3560;--bk:#16294a;--sd:#14284b;--sd2:#1a3258}
+.bx.cafe{--top:#ffd23f;--fr:#f0b800;--bk:#d9a500;--sd:#c99800;--sd2:#e0ab00}
+.bx.taste{--top:#e8574c;--fr:#c9372b;--bk:#a82c22;--sd:#9a2820;--sd2:#b5301f}
+.bb{position:absolute;width:0;height:0;transform-style:preserve-3d;transform:translateZ(var(--z,0px)) rotateZ(calc(var(--rz)*-1)) rotateX(calc(var(--rx)*-1))}
+.bb>div{position:absolute;left:0;bottom:0;transform:translateX(-50%)}
+.lab{background:var(--card);color:var(--ink);font:700 12px/1 var(--display);padding:6px 9px;border-radius:9px;white-space:nowrap;box-shadow:0 2px 0 rgba(15,31,61,.25);margin-bottom:6px;position:relative}
+.lab::after{content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;background:var(--card);transform:translateX(-50%) rotate(45deg)}
+#walker{display:none}
+#walker.on{display:block}
+#walker svg{display:block;width:44px;height:62px;filter:drop-shadow(0 3px 0 rgba(15,31,61,.25))}
+.flag svg{width:26px;height:26px;display:block;margin-bottom:6px}
+@keyframes ping{0%{r:10;opacity:.8}100%{r:34;opacity:0}}
+.ping{animation:ping 1.7s ease-out infinite}
+.chip{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:8px;z-index:3}
+.chip div{background:var(--card);border-radius:14px;padding:6px 12px 6px 10px;font:700 17px/1.15 var(--display);font-variant-numeric:tabular-nums;box-shadow:0 2px 0 rgba(15,31,61,.18);display:flex;align-items:center;gap:8px}
+.mini{width:24px;height:24px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;border:2px solid var(--ink)}
+.mini svg{width:16px;height:16px}
+.chip small{display:block;color:var(--mut);font:500 11px var(--font)}
+/* ---------- coin ---------- */
+.coinwrap{--c:96px;width:var(--c);height:var(--c);perspective:700px;flex:none}
+.coin{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:spin 6s linear infinite}
+.coin i{position:absolute;inset:0;border-radius:50%;background:linear-gradient(90deg,#b88700,#e6b000 50%,#b88700)}
+.coin .face{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ffe27a,#ffc400 55%,#e0a900);border:calc(var(--c)*.06) solid #f2b600;backface-visibility:hidden}
+.coin .face svg{width:62%;height:62%}
+@keyframes spin{to{transform:rotateY(360deg)}}
+.drop{animation:drop 1s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes drop{from{transform:translateY(-120px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+/* ---------- sheet and pages ---------- */
+.sheet{position:absolute;left:0;right:0;bottom:56px;height:282px;overflow:hidden;background:var(--card);border-radius:24px 24px 0 0;padding:16px 16px 14px;box-shadow:0 -8px 24px rgba(15,31,61,.14);z-index:2}
+.sheet h3{margin:0 0 2px;font:800 21px var(--display);letter-spacing:-.01em}
+.sub{color:var(--mut);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stats div{background:var(--paper);border-radius:12px;padding:8px 10px;font-variant-numeric:tabular-nums}
+.stats b{display:block;font:800 21px/1.2 var(--display)}
+.stats span{font-size:12px;color:var(--mut)}
+.go{display:block;width:100%;border:0;border-radius:15px;background:var(--yellow);color:var(--ink);font:800 16px var(--display);padding:14px;box-shadow:0 4px 0 var(--yellow-d);transition:transform .08s,box-shadow .08s}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--yellow-d)}
+.go.end{background:var(--ink);color:#fff;box-shadow:0 4px 0 #050b18}
+.go[disabled]{opacity:.5;transform:none}
+.pend{font:800 38px/1.05 var(--display);color:var(--green);font-variant-numeric:tabular-nums}
+.nav{position:absolute;left:0;right:0;bottom:0;height:56px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);z-index:4}
+.nav button{border:0;background:none;font-weight:600;font-size:12px;color:var(--mut);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:var(--ink)}
+.nav button.on::after{content:"";position:absolute;left:32%;right:32%;top:0;height:3px;background:var(--yellow);border-radius:0 0 3px 3px}
+.page{position:absolute;inset:0 0 56px 0;overflow:auto;padding:18px 16px;background:var(--paper);z-index:3}
+.page h3{margin:0 0 10px;font:800 24px var(--display);letter-spacing:-.01em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.card b{display:block}
+.offer{display:grid;grid-template-columns:48px 1fr;gap:12px}
+.mono{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font:800 22px var(--display);color:#fff;background:var(--ink);box-shadow:0 5px 0 #050b18;transform:translateY(-2px)}
+.mono.y{background:var(--yellow);color:var(--ink);box-shadow:0 5px 0 var(--yellow-d)}
+.mono.r{background:var(--red);box-shadow:0 5px 0 #8e211a}
+.need{height:6px;background:var(--line);border-radius:4px;margin-top:8px;overflow:hidden}
+.need i{display:block;height:100%;background:var(--green);border-radius:4px}
+.btn{margin-top:10px;width:100%;border:0;border-radius:11px;padding:10px;background:var(--ink);color:#fff;font-weight:700;box-shadow:0 3px 0 #050b18}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #050b18}
+.btn[disabled]{background:var(--line);color:var(--mut);box-shadow:none}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--ink);box-shadow:none}
+.streak{display:flex;gap:6px;margin-top:8px}
+.streak i{flex:1;height:10px;border-radius:5px;background:var(--line)}
+.streak i.on{background:var(--green)}
+.codechip{display:inline-block;margin-top:6px;border:2px dashed var(--ink);border-radius:10px;padding:6px 12px;font:800 20px var(--display);letter-spacing:.12em}
+.plus{background:var(--yellow);border-color:var(--yellow-d)}
+/* ---------- voucher ticket ---------- */
+.tilt{perspective:800px;padding:6px 4px 10px}
+.ticket{position:relative;background:var(--card);border-radius:20px;transform:rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg));transition:transform .18s ease-out;box-shadow:0 18px 26px -14px rgba(15,31,61,.5),0 0 0 1px var(--line);overflow:hidden}
+.ticket .head{padding:14px 16px;background:var(--yellow)}
+.ticket .head b{font:800 18px var(--display)}
+.ticket .perf{position:relative;height:0;border-top:2px dashed #cbd5db;margin:0 14px}
+.ticket .perf::before,.ticket .perf::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:var(--paper)}
+.ticket .perf::before{left:-25px}.ticket .perf::after{right:-25px}
+.ticket .body{padding:14px 16px 16px;text-align:center}
+.ticket .glare{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.55),transparent 55%);mix-blend-mode:soft-light}
+.qr{background:#fff;border-radius:12px;padding:8px;width:176px;margin:0 auto 6px;border:1px solid var(--line)}
+.qr svg{display:block;width:100%;height:auto}
+.code{font:800 34px/1 var(--display);letter-spacing:.14em;text-align:center;font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--line);border-radius:4px;margin:10px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green)}
+.state{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(15,31,61,.12);margin-left:6px}
+/* ---------- overlays ---------- */
+.over{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:space-between;padding:22px 20px;background:var(--ink);color:#fff}
+.over .big{color:#fff;font:800 28px/1.1 var(--display);letter-spacing:-.02em}
+.over .x{align-self:flex-end;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:99px;padding:6px 14px;font-weight:600}
+.adring{position:relative;width:170px;height:170px;margin:0 auto}
+.adring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.adring circle{fill:none;stroke-width:8}
+.adring .bg{stroke:rgba(255,255,255,.16)}
+.adring .fg{stroke:var(--yellow);stroke-linecap:round;stroke-dasharray:339.3;stroke-dashoffset:0;animation:ring var(--dur) linear forwards}
+@keyframes ring{to{stroke-dashoffset:339.3}}
+.adring b{position:absolute;inset:0;display:grid;place-items:center;font:800 64px var(--display);font-variant-numeric:tabular-nums}
+.over.win{background:var(--green);align-items:stretch}
+.over.win .mid{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.over.win .amt{font:800 56px/1 var(--display);font-variant-numeric:tabular-nums}
+.floor{width:90px;height:14px;border-radius:50%;background:rgba(0,0,0,.22);filter:blur(4px);margin-top:-6px}
+/* ---------- demo controls and right column ---------- */
+.demo{max-width:360px;margin:16px auto 0}
+.demo p{margin:0 0 6px;font-size:13px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.row button{border:1.5px solid var(--ink);background:var(--card);border-radius:10px;padding:6px 10px;font-weight:600;font-size:13px}
+.row button.bad{border-color:var(--red);color:var(--red)}
+.side{min-width:0}
+.tabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:2px solid var(--line)}
+.tabs button{border:0;background:none;padding:10px 14px;font:700 15px var(--display);color:var(--mut);margin-bottom:-2px;border-bottom:3px solid transparent}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--yellow)}
+.panel{display:none}.panel.on{display:block}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.box h3{margin:0 0 4px;font:800 19px var(--display)}
+.inp{width:100%;padding:12px;border-radius:10px;border:2px solid var(--line);font:800 22px var(--display);letter-spacing:.2em;text-align:center;margin-top:6px}
+.res{margin-top:12px;border-radius:12px;padding:12px}
+.res b{display:block;font:800 20px var(--display)}
+.res.v{background:#d9f2e6;color:#075c40}.res.x{background:#fadcd9;color:#8e211a}
+.rows{list-style:none;margin:8px 0 0;padding:0}
+.rows li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.rows li .sub{white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+@media(max-width:560px){.tiles{grid-template-columns:1fr 1fr}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.tile b{display:block;font:800 24px var(--display);font-variant-numeric:tabular-nums}
+.tile span{color:var(--mut);font-size:13px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl th{color:var(--mut);font-weight:600}
+.wrap{overflow-x:auto}
+.fld{display:grid;grid-template-columns:1fr 96px;gap:8px;align-items:center;margin:6px 0}
+.fld input{width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--line);text-align:right;font:inherit}
+.big{font:800 28px var(--display);color:var(--green)}
+.note{color:var(--mut);font-size:13px}
+ul.t{margin:6px 0 0;padding-left:18px}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){
+ .world{transition:none}.ping,.coin,.drop,.adring .fg{animation:none}.coin{transform:rotateY(-24deg)}.ticket{transition:none}.toast{transition:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#ffc400" stroke="#0f1f3d" stroke-width="2.5"/><g stroke="#0f1f3d" stroke-width="2" stroke-linecap="round"><path d="M16 4v24M4 16h24M7.5 7.5l17 17M24.5 7.5l-17 17"/></g><circle cx="16" cy="16" r="3.2" fill="#0f1f3d"/></svg>
+    HataHati
+  </div>
+  <div class="tag">হাটলেই টাকা! Walk, earn Kamai, spend it at the cafe next door.</div>
+  <div class="pill">Prototype: steps and ads are simulated</div>
+</header>
+<main class="stage">
+  <section aria-label="Walker app">
+    <div id="phone"></div>
+    <div class="demo">
+      <p>Demo controls. The real app reads the phone's step sensor and shows real ads.</p>
+      <div class="row">
+        <button data-act="sim" data-k="walk15">Walk 15 min</button>
+        <button data-act="sim" data-k="walk60">Walk 1 hour</button>
+        <button data-act="skip">Skip 10 minutes</button>
+        <button data-act="nextday">Next day</button>
+      </div>
+      <div class="row">
+        <button data-act="sim" data-k="rick" class="bad">Ride a rickshaw</button>
+        <button data-act="sim" data-k="shake" class="bad">Shake the phone</button>
+        <button data-act="sim" data-k="manual" class="bad">Type steps by hand</button>
+      </div>
+      <div class="row">
+        <button data-act="plus">Toggle Plus</button>
+        <button data-act="friendjoin">Friend joins</button>
+        <button data-act="friendwalk">Friend walks 5,000</button>
+        <button data-act="reset">Reset</button>
+      </div>
+    </div>
+  </section>
+  <section class="side" aria-label="Cafe and founder views">
+    <nav class="tabs" aria-label="Views">
+      <button data-act="panel" data-v="cafe" class="on">Cafe counter</button>
+      <button data-act="panel" data-v="founder">Founder view</button>
+    </nav>
+    <div class="panel on" id="p-cafe"><div id="cafe"></div></div>
+    <div class="panel" id="p-founder"><div id="founder"></div></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>/*QRLIB*/</script>
+<script>
+(function(){
+"use strict";
+// Same thresholds as the backend (backend/src/config.ts).
+var RULES={stepsPerKamai:1000,cap:10000,plusMult:2,plusCap:20000,streakMin:5000,streakPerDay:5,streakMaxDays:7,refBonus:100,
+ maxSpm:200,maxKmh:15,maxStride:1.8,minStride:0.15,minStepsStride:100,ttl:600,feePct:5,adSeconds:5};
+var OFFERS=[
+ {id:"coffee",merchant:"Campus Brew Cafe",shop:"cafe",title:"20% off any coffee",cost:1500,pct:20,dist:"200 m away",mono:"C",tone:"y"},
+ {id:"sandwich",merchant:"Campus Brew Cafe",shop:"cafe",title:"10% off sandwiches",cost:800,pct:10,dist:"200 m away",mono:"C",tone:"y"},
+ {id:"tastebuds",merchant:"TasteBuds Restaurant",shop:"other",title:"15% off your bill",cost:2500,pct:15,dist:"450 m away",mono:"T",tone:"r"}
+];
+var KINDS={
+ walk15:{steps:1500,min:15,dist:1100,act:"WALKING",rec:"AUTOMATIC",what:"walking"},
+ walk60:{steps:6000,min:60,dist:4400,act:"WALKING",rec:"AUTOMATIC",what:"walking"},
+ rick:{steps:300,min:15,dist:2500,act:"UNKNOWN",rec:"AUTOMATIC",what:"rickshaw ride"},
+ shake:{steps:1500,min:15,dist:20,act:"STILL",rec:"AUTOMATIC",what:"shaking"},
+ manual:{steps:1000,min:15,dist:null,act:"WALKING",rec:"MANUAL",what:"hand-typed"}
+};
+var WHY={
+ ERR_MANUAL_ENTRY:"Hand-typed steps are not counted.",
+ ERR_VEHICLE_ACTIVITY:"The phone says you are in a vehicle.",
+ ERR_CADENCE_EXCEEDED:"Steps faster than a person can walk.",
+ ERR_SPEED_EXCEEDED:"Moving faster than 15 km/h.",
+ ERR_STRIDE_TOO_LONG:"Rickshaw suspected: far more distance than 300 steps can cover.",
+ ERR_STRIDE_TOO_SHORT:"Steps with no movement: the phone looks shaken in place."
+};
+var K=2; // pixels per map unit
+// The walk loop follows the roads. Units are map units, 1 unit = 2 m.
+var LOOP=[[60,330],[60,230],[150,230],[150,120],[250,120],[250,230],[250,330],[150,330],[60,330]];
+var M_PER_UNIT=2;
+var XS=[-130,-40,60,150,250,350,450],YS=[-80,20,120,230,330,430,530];
+var S,tab="home";
+function fresh(){return{plus:false,streak:0,streakDay:-1,day:0,bonus:0,friend:0,friends:0,code:"AMINA7K2",
+ steps:0,blocked:0,cents:0,minted:0,log:[],vouchers:[],cur:null,reds:[],bought:0,redeemed:0,expired:0,fee:0,offset:0,res:null,
+ sess:null,ad:null,summary:null,sessions:0,adViews:0,
+ cal:{users:300,perweek:1,weeks:8,bill:300,adBdt:0.3}};}
+S=fresh();
+function capNow(){return S.plus?RULES.plusCap:RULES.cap;}
+var $=function(id){return document.getElementById(id)};
+var kam=function(c){return (c/100).toFixed(2)};
+var num=function(n){return Number(n).toLocaleString("en-US")};
+var nowS=function(){return Date.now()/1000+S.offset};
+var clock=function(){return new Date(Date.now()+S.offset*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
+var toastT;
+function toast(m){var t=$("toast");t.textContent=m;t.className="toast on";clearTimeout(toastT);toastT=setTimeout(function(){t.className="toast"},2600);}
+
+/* ---- anti-cheat, same order as backend flagReason */
+function flag(k){
+ var kmh=k.dist==null?null:k.dist/1000/(k.min/60);
+ if(k.rec==="MANUAL"||k.rec==="UNKNOWN")return"ERR_MANUAL_ENTRY";
+ if(k.act==="IN_VEHICLE"||k.act==="ON_BICYCLE")return"ERR_VEHICLE_ACTIVITY";
+ if(k.steps/k.min>RULES.maxSpm)return"ERR_CADENCE_EXCEEDED";
+ if(k.dist!=null){
+  if(kmh>RULES.maxKmh)return"ERR_SPEED_EXCEEDED";
+  if(k.steps>=RULES.minStepsStride){var st=k.dist/k.steps;if(st>RULES.maxStride)return"ERR_STRIDE_TOO_LONG";if(st<RULES.minStride)return"ERR_STRIDE_TOO_SHORT";}
+ }
+ return null;
+}
+
+/* ---- route geometry */
+function polyLen(){var L=0;for(var i=1;i<LOOP.length;i++)L+=Math.hypot(LOOP[i][0]-LOOP[i-1][0],LOOP[i][1]-LOOP[i-1][1]);return L;}
+var LOOP_LEN=polyLen();
+function trailTo(distM){
+ var u=(distM/M_PER_UNIT)%LOOP_LEN,pts=[LOOP[0].slice()],acc=0;
+ for(var i=1;i<LOOP.length;i++){
+  var a=LOOP[i-1],b=LOOP[i],seg=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  if(acc+seg>=u){var f=(u-acc)/seg;pts.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);return pts;}
+  pts.push(b.slice());acc+=seg;
+ }
+ return pts;
+}
+
+/* ---- 3D city, built once */
+function rng(seed){return function(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};}
+function box(x,y,w,d,h,cls){
+ return '<div class="bx '+(cls||"")+'" style="left:'+(x*K)+'px;top:'+(y*K)+'px;width:'+(w*K)+'px;height:'+(d*K)+'px;--h:'+h+'px"><i class="sh"></i><i class="l"></i><i class="r"></i><i class="k"></i><i class="f"></i><i class="t"></i></div>';
+}
+function bb(x,y,z,inner,id){return '<div class="bb"'+(id?' id="'+id+'"':'')+' style="left:'+(x*K)+'px;top:'+(y*K)+'px;--z:'+z+'px"><div>'+inner+'</div></div>';}
+function wheel(){return '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="#0f1f3d" stroke-width="2.6"/><g stroke="#0f1f3d" stroke-width="2.2" stroke-linecap="round"><path d="M16 4v24M4 16h24M7.5 7.5l17 17M24.5 7.5l-17 17"/></g><circle cx="16" cy="16" r="3.4" fill="#0f1f3d"/></svg>';}
+function coin(px,extra){
+ var t='';for(var n=-5;n<=5;n++)t+='<i style="transform:translateZ(calc(var(--c)*'+(n/40)+'))"></i>';
+ return '<div class="coinwrap '+(extra||"")+'" style="--c:'+px+'px"><div class="coin">'+t+
+  '<span class="face" style="transform:translateZ(calc(var(--c)*.14))">'+wheel()+'</span><span class="face" style="transform:rotateY(180deg) translateZ(calc(var(--c)*.14))">'+wheel()+'</span></div></div>';
+}
+function cityHtml(){
+ var r=rng(7),h='';
+ for(var i=0;i<XS.length-1;i++)for(var j=0;j<YS.length-1;j++){
+  var x0=XS[i]+10,x1=XS[i+1]-10,y0=YS[j]+10,y1=YS[j+1]-10;
+  var lake=(XS[i]>=150&&YS[j]<=20&&XS[i]<=250)||(XS[i]===250&&YS[j]===-80)||(XS[i]===150&&YS[j]===20);
+  if(lake)continue;
+  if(XS[i]===60&&YS[j]===230)continue;  // campus
+  if(XS[i]===150&&YS[j]===120)continue; // cafe
+  if(XS[i]===150&&YS[j]===230)continue; // tastebuds
+  var nx=(x1-x0>70&&r()>.45)?2:1,ny=(y1-y0>70&&r()>.45)?2:1,w=(x1-x0)/nx,d=(y1-y0)/ny;
+  for(var a=0;a<nx;a++)for(var b=0;b<ny;b++){
+   if(r()<.1)continue;
+   var hh=Math.round(8+r()*(Math.abs(XS[i]-150)<100&&Math.abs(YS[j]-230)<120?14:26));
+   h+=box(x0+a*w+3,y0+b*d+3,w-6,d-6,hh);
+  }
+ }
+ h+=box(72,242,66,76,40,"campus");
+ h+=box(166,134,68,78,24,"cafe");
+ h+=box(166,244,68,68,28,"taste");
+ return h;
+}
+function groundSvg(){
+ var s='<svg width="1" height="1" viewBox="0 0 1 1" style="overflow:visible"><g transform="scale('+K+')">';
+ s+='<rect x="-700" y="-700" width="1800" height="1800" fill="#dbe8e0"/>';
+ s+='<rect x="158" y="-72" width="190" height="184" rx="22" fill="#a9d3e6"/>';
+ XS.forEach(function(x){s+='<line x1="'+x+'" y1="-300" x2="'+x+'" y2="800" stroke="#fff" stroke-width="13"/>';});
+ YS.forEach(function(y){s+='<line x1="-400" y1="'+y+'" x2="700" y2="'+y+'" stroke="#fff" stroke-width="13"/>';});
+ XS.forEach(function(x){s+='<line x1="'+x+'" y1="-300" x2="'+x+'" y2="800" stroke="#c9d6cf" stroke-width="1" stroke-dasharray="5 7"/>';});
+ s+='<polyline points="'+LOOP.map(function(p){return p.join(",")}).join(" ")+'" fill="none" stroke="#9fb4c7" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/>';
+ s+='<polyline id="trail0" fill="none" stroke="#06583c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity=".35" transform="translate(0 1.5)"/>';
+ s+='<polyline id="trail" fill="none" stroke="#0a7b55" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>';
+ s+='<circle id="ping" class="ping" r="10" fill="none" stroke="#0a7b55" stroke-width="3" style="display:none"/>';
+ s+='<ellipse id="wshadow" rx="7" ry="4" fill="rgba(15,31,61,.28)"/>';
+ s+='</g></svg>';
+ return s;
+}
+var mapReady=false;
+function buildPhone(){
+ var pin='<svg viewBox="0 0 44 62" aria-hidden="true"><path d="M22 60C10 44 4 34 4 22a18 18 0 0136 0c0 12-6 22-18 38z" fill="#ffc400" stroke="#0f1f3d" stroke-width="3"/><g transform="translate(9 9) scale(.8)" stroke="#0f1f3d" stroke-width="2.6" stroke-linecap="round" fill="none"><circle cx="16" cy="16" r="12"/><path d="M16 4v24M4 16h24M7.5 7.5l17 17M24.5 7.5l-17 17"/></g></svg>';
+ $("phone").innerHTML='<div class="phone"><div class="map" id="map"><div class="world" id="world" style="--rx:16deg;--rz:-4deg;--s:.45;--tx:310px;--ty:450px"><div class="ground">'+groundSvg()+cityHtml()+'</div>'+
+  bb(110,282,44,'<div class="lab">Campus</div>')+
+  bb(200,172,28,'<div class="lab">Campus Brew</div>')+
+  bb(200,278,32,'<div class="lab">TasteBuds</div>')+
+  '<div class="bb" id="walker" style="left:'+(LOOP[0][0]*K)+'px;top:'+(LOOP[0][1]*K)+'px;--z:0px"><div>'+pin+'</div></div>'+
+  '<div id="flags"></div></div></div><div id="ui"></div></div>';
+ mapReady=true;
+ requestAnimationFrame(function(){requestAnimationFrame(updateMap);});
+}
+function setCam(rx,rz,s,tx,ty){var w=$("world");if(!w)return;
+ w.style.setProperty("--rx",rx+"deg");w.style.setProperty("--rz",rz+"deg");w.style.setProperty("--s",s);w.style.setProperty("--tx",tx+"px");w.style.setProperty("--ty",ty+"px");}
+function updateMap(){
+ if(!mapReady)return;
+ var ss=S.sess,pts=trailTo(ss?ss.dist:0),cur=pts[pts.length-1];
+ var tr=ss&&pts.length>1?pts.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" "):"";
+ $("trail").setAttribute("points",tr);$("trail0").setAttribute("points",tr);
+ var pg=$("ping"),sh=$("wshadow"),wk=$("walker");
+ pg.style.display=ss?"block":"none";pg.setAttribute("cx",cur[0]);pg.setAttribute("cy",cur[1]);
+ sh.setAttribute("cx",cur[0]);sh.setAttribute("cy",cur[1]);
+ wk.className="bb"+(ss?" on":"");wk.style.left=(cur[0]*K)+"px";wk.style.top=(cur[1]*K)+"px";
+ if(!ss){wk.className="bb on";wk.style.left=(LOOP[0][0]*K)+"px";wk.style.top=(LOOP[0][1]*K)+"px";sh.setAttribute("cx",LOOP[0][0]);sh.setAttribute("cy",LOOP[0][1]);}
+ var fl="";
+ if(ss)ss.flags.forEach(function(f){fl+=bb(f[0],f[1],2,'<div class="flag"><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#d9372b" stroke="#fff" stroke-width="2"/><path d="M8 8l10 10M18 8L8 18" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></div>');});
+ $("flags").innerHTML=fl;
+ if(ss)setCam(58,-10,1.12,cur[0]*K,cur[1]*K);else setCam(52,-14,.68,155*K,258*K);
+}
+
+/* ---- ads and sessions */
+function openAd(purpose){
+ if(S.ad)return;
+ S.ad={purpose:purpose,until:Date.now()+RULES.adSeconds*1000};renderPhone();
+}
+function adLeft(){return S.ad?Math.max(0,Math.ceil((S.ad.until-Date.now())/1000)):0;}
+function updateAd(){
+ if(!S.ad)return;var left=adLeft(),n=$("adn"),b=$("adbtn");if(!n||!b)return;
+ n.textContent=left>0?left:"✓";b.disabled=left>0;
+ b.textContent=left>0?"Ad playing":(S.ad.purpose==="start"?"Start walking":"Get my Kamai");
+}
+function finishAd(){
+ if(!S.ad||adLeft()>0)return;
+ var p=S.ad.purpose;S.ad=null;S.adViews++;
+ if(p==="start"){
+  S.sess={steps:0,pend:0,min:0,dist:0,flags:[]};tab="home";
+  S.log.unshift({ok:true,t:clock(),a:"Session started",b:"Walk now. Kamai is added when you end the session."});
+  toast("Session started");
+ }else endSession();
+ renderAll();
+}
+function closeAd(){
+ if(!S.ad)return;
+ var p=S.ad.purpose;S.ad=null;
+ toast(p==="start"?"Ad not finished: no session started":"Ad not finished: your session is still running");
+ renderPhone();
+}
+function endSession(){
+ var s=S.sess;if(!s)return;
+ S.cents+=s.pend;S.minted+=s.pend;
+ var bonus=0;
+ if(s.steps>0&&S.steps>=RULES.streakMin&&S.streakDay!==S.day){
+  S.streak=(S.streakDay===S.day-1)?S.streak+1:1;S.streakDay=S.day;
+  bonus=Math.min(S.streak,RULES.streakMaxDays)*RULES.streakPerDay;S.cents+=bonus;S.bonus+=bonus;
+ }
+ S.summary={steps:s.steps,kamai:s.pend,bonus:bonus,streak:S.streak,min:s.min};
+ S.sessions++;
+ S.log.unshift({ok:true,t:clock(),a:"+"+kam(s.pend+bonus)+" Kamai",b:num(s.steps)+" steps in "+s.min+" min"+(bonus?", incl. streak bonus":"")});
+ S.sess=null;
+}
+function sim(key){
+ if(!S.sess){toast("Watch an ad to start a session first");tab="home";renderAll();return;}
+ var k=KINDS[key],r=flag(k),ss=S.sess;
+ ss.min+=k.min;
+ if(r){
+  S.blocked+=k.steps;
+  var pt=trailTo(ss.dist);ss.flags.push(pt[pt.length-1]);
+  S.log.unshift({ok:false,t:clock(),a:"Not counted",b:WHY[r]});toast("Blocked: "+WHY[r]);
+ }else{
+  var mult=S.plus?RULES.plusMult:1,room=Math.max(0,capNow()-S.steps),v=Math.min(k.steps,room),c=Math.floor(v*100*mult/RULES.stepsPerKamai);
+  S.steps+=v;ss.steps+=v;ss.pend+=c;ss.dist+=v*0.7;
+  if(v===0){S.log.unshift({ok:false,t:clock(),a:"Daily cap reached",b:num(capNow())+" steps a day earn Kamai."+(S.plus?"":" Plus raises the cap.")});toast("Daily cap reached");}
+  else{S.log.unshift({ok:true,t:clock(),a:"+"+kam(c)+" waiting",b:num(v)+" steps, "+k.what+(v<k.steps?" (cap reached)":"")});toast("+"+kam(c)+" Kamai waiting for session end");}
+ }
+ renderAll();
+}
+function buy(id){
+ var o=OFFERS.filter(function(x){return x.id===id})[0];
+ if(S.cents<o.cost){toast("Not enough Kamai. Walk a bit more.");return;}
+ var vid=Math.random().toString(16).slice(2,10),exp=Math.floor(nowS())+RULES.ttl;
+ var code=String(Math.floor(Math.random()*1e6)).padStart(6,"0");
+ // Demo token only. The real backend signs it with a server secret (HMAC-SHA256).
+ var tok="HTH1."+vid+"."+exp+"."+btoa(vid+exp).replace(/[^A-Za-z0-9]/g,"").slice(0,16);
+ var v={id:vid,offer:o,code:code,token:tok,exp:exp,status:"GENERATED"};
+ S.cents-=o.cost;S.bought++;S.vouchers.push(v);S.cur=v;tab="voucher";
+ S.log.unshift({ok:true,t:clock(),a:"-"+kam(o.cost)+" Kamai",b:"Voucher: "+o.title});
+ toast("Voucher ready for 10 minutes");renderAll();
+}
+function expire(v){
+ var fee=Math.round(v.offer.cost*RULES.feePct/100),back=v.offer.cost-fee;
+ v.status="EXPIRED";S.cents+=back;S.fee+=fee;S.expired++;
+ S.log.unshift({ok:true,t:clock(),a:"+"+kam(back)+" Kamai",b:"Voucher expired, refunded minus 5% fee"});
+ toast("Voucher expired. "+kam(back)+" Kamai refunded");
+}
+function redeem(input,shop){
+ var raw=String(input||"").trim(),v=null;
+ if(/^\d{6}$/.test(raw)){v=S.vouchers.filter(function(x){return x.code===raw&&x.status==="GENERATED"&&x.offer.shop===shop})[0]||null;}
+ else{v=S.vouchers.filter(function(x){return x.token===raw})[0]||null;}
+ if(!v)return{k:"x",a:"Not found",b:"No live voucher with that code."};
+ if(v.offer.shop!==shop)return{k:"x",a:"Not for this shop",b:v.offer.merchant+" voucher."};
+ if(v.status==="REDEEMED")return{k:"x",a:"Already redeemed",b:v.offer.title};
+ if(v.status==="EXPIRED"||nowS()>=v.exp){if(v.status==="GENERATED")expire(v);return{k:"x",a:"Expired",b:"Vouchers last 10 minutes."};}
+ v.status="REDEEMED";S.redeemed++;S.reds.unshift({title:v.offer.title,t:clock(),ref:v.id.slice(-4),pct:v.offer.pct});
+ return{k:"v",a:"Valid",b:v.offer.title+" (apply "+v.offer.pct+"% off)"};
+}
+
+/* ---- phone UI layer */
+var ICON={
+ home:'<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.2a7 7 0 0114 0C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.800" r="2.400"/></svg>',
+ offers:'<svg viewBox="0 0 24 24"><path d="M3 12.500V4h8.500L21 13.500 13.500 21 3 12.500z"/><circle cx="7.500" cy="8.500" r="1.300"/></svg>',
+ voucher:'<svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 012-2h14a2 2 0 012 2v2a2 2 0 000 4v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 000-4V8z"/><path d="M14 6v12" stroke-dasharray="2 3"/></svg>',
+ you:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.600"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg>'
+};
+function renderPhone(){
+ if(!mapReady)buildPhone();
+ var h="",ss=S.sess;
+ if(tab==="home"){
+  h+='<div class="chip"><div><span class="mini">'+wheel()+'</span><span><small>Kamai</small>'+kam(S.cents)+'</span></div><div><span><small>Steps today</small>'+num(S.steps)+' / '+num(capNow())+'</span></div>'+(S.plus?'<div><span><small>Plan</small>Plus</span></div>':'')+'</div>';
+  if(ss){
+   h+='<div class="sheet"><div class="sub">Session running, '+ss.min+' min</div><div class="pend">+'+kam(ss.pend)+'</div><div class="sub">Kamai waiting. You get it when you end the session.</div>'+
+    '<div class="stats"><div><b>'+num(ss.steps)+'</b><span>steps</span></div><div><b>'+(ss.dist/1000).toFixed(2)+'</b><span>km</span></div><div><b>'+ss.flags.length+'</b><span>blocked</span></div></div>'+
+    '<button class="go end" data-act="adend">Watch ad to end and get Kamai</button></div>';
+  }else{
+   h+='<div class="sheet"><h3>Ready to walk?</h3><div class="sub">Watch one short ad to start. Watch another when you finish, and your Kamai is added.</div>'+
+    '<div class="stats"><div><b>'+(S.streak?S.streak:0)+'</b><span>day streak</span></div><div><b>'+kam(S.cents)+'</b><span>Kamai</span></div><div><b>'+S.sessions+'</b><span>sessions</span></div></div>'+
+    '<button class="go" data-act="adstart">Watch ad to start walking</button></div>';
+  }
+ }else if(tab==="offers"){
+  h+='<div class="page"><h3>Spend your Kamai</h3><div class="sub" style="margin-bottom:12px">Balance <b>'+kam(S.cents)+'</b> Kamai. Sample offers near campus.</div>';
+  OFFERS.forEach(function(o){var ok=S.cents>=o.cost,pc=Math.min(100,Math.round(S.cents/o.cost*100));
+   h+='<div class="card offer"><div class="mono '+o.tone+'">'+o.mono+'</div><div><b>'+o.merchant+'</b>'+o.title+'<div class="sub">'+o.dist+'</div>'+
+    (ok?'':'<div class="need" aria-hidden="true"><i style="width:'+pc+'%"></i></div>')+
+    '<button class="btn" data-act="buy" data-id="'+o.id+'"'+(ok?"":" disabled")+'>'+(ok?"Get voucher for "+kam(o.cost)+" Kamai":"Need "+kam(o.cost-S.cents)+" more Kamai")+'</button></div></div>';});
+  h+='</div>';
+ }else if(tab==="voucher"){
+  var v=S.cur;h+='<div class="page"><h3>Your voucher</h3>';
+  if(!v){h+='<div class="card"><b>No voucher yet</b><span class="sub">Pick an offer, then show the QR at the counter.</span></div>';}
+  else if(v.status==="GENERATED"){
+   var q="";try{var qr=qrcode(0,"M");qr.addData(v.token);qr.make();q=qr.createSvgTag({cellSize:3,margin:0,scalable:true});}catch(e){q='<div style="padding:40px 0">QR</div>';}
+   h+='<div class="tilt"><div class="ticket" data-tilt><div class="head"><b>'+v.offer.merchant+'</b><div>'+v.offer.title+'</div></div><div class="perf"></div>'+
+    '<div class="body"><div class="qr">'+q+'</div><div class="code">'+v.code+'</div><div class="sub">Or read this code to the cashier</div><div class="bar"><i id="cdbar"></i></div><div class="sub">Valid for <b id="cd"></b></div></div><div class="glare"></div></div></div>';
+  }else if(v.status==="REDEEMED"){
+   h+='<div class="card"><b>'+v.offer.merchant+'</b>'+v.offer.title+'<span class="state">redeemed</span></div><div class="card"><b>Enjoy it.</b><span class="sub">The cafe scanned this voucher. It cannot be used again.</span></div>';
+  }else{
+   h+='<div class="card"><b>'+v.offer.merchant+'</b>'+v.offer.title+'<span class="state">expired</span></div><div class="card"><b>Expired</b><span class="sub">Your Kamai came back, minus the 5% handling fee.</span></div>';
+  }
+  h+='</div>';
+ }else{
+  var sd=Math.min(S.streak,7),dots="";for(var i=0;i<7;i++)dots+='<i'+(i<sd?' class="on"':"")+'></i>';
+  h+='<div class="page"><h3>You</h3>'+
+   '<div class="card"><b>'+(S.streak?S.streak+' day streak':'No streak yet')+'</b><span class="sub">'+(S.streakDay===S.day?'Done for today. Come back tomorrow to keep it.':'Walk 5,000 steps in a day for a bonus, up to 0.35 Kamai.')+'</span><div class="streak" aria-hidden="true">'+dots+'</div></div>'+
+   '<div class="card"><b>Invite a friend</b><span class="sub">You each get 1.00 Kamai when they walk 5,000 steps. '+S.friends+' rewarded so far.</span><span class="codechip">'+S.code+'</span></div>'+
+   '<div class="card plus"><b>HataHati Plus'+(S.plus?' (on)':'')+'</b><span>Earn twice as fast and count up to 20,000 steps a day.</span></div>'+
+   '<h3 style="margin-top:16px;font-size:19px">Activity</h3><ul class="rows" style="margin-top:0">';
+  if(!S.log.length)h+='<li><span class="sub">Nothing yet. Start a session on the Walk tab.</span></li>';
+  S.log.slice(0,7).forEach(function(e){h+='<li><span><b style="display:inline;color:'+(e.ok?"var(--green)":"var(--red)")+'">'+e.a+'</b><br><span class="sub">'+e.b+'</span></span><span class="sub">'+e.t+'</span></li>';});
+  h+='</ul></div>';
+ }
+ if(S.ad){
+  var left=adLeft(),startAd=S.ad.purpose==="start";
+  h+='<div class="over"><button class="x" data-act="adclose">Close</button><div><div class="adring" style="--dur:'+RULES.adSeconds+'s"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="54"/><circle class="fg" cx="60" cy="60" r="54"/></svg><b id="adn">'+(left>0?left:"✓")+'</b></div><div class="sub" style="color:#b8c4d6;text-align:center;margin-top:14px">Demo ad. Real ads run 15 to 30 seconds.</div></div>'+
+   '<div><div class="big">'+(startAd?"Watch to start your session":"Watch to end your session and get your Kamai")+'</div><button id="adbtn" class="go" style="margin-top:14px" data-act="addone"'+(left>0?" disabled":"")+'>'+(left>0?"Ad playing":(startAd?"Start walking":"Get my Kamai"))+'</button></div></div>';
+ }else if(S.summary){
+  var m=S.summary;
+  h+='<div class="over win"><button class="x" data-act="sumclose">Close</button><div class="mid"><div class="drop">'+coin(132)+'</div><div class="floor"></div><div class="sub" style="color:#d9f2e6">Session finished</div><div class="amt">+'+kam(m.kamai+m.bonus)+'</div><div style="font-size:17px;font-weight:700">Kamai added to your balance</div></div>'+
+   '<div><ul class="rows"><li><span>'+num(m.steps)+' steps in '+m.min+' min</span><span>+'+kam(m.kamai)+'</span></li>'+(m.bonus?'<li><span>Day '+m.streak+' streak bonus</span><span>+'+kam(m.bonus)+'</span></li>':'')+'<li><span>Balance</span><span>'+kam(S.cents)+'</span></li></ul>'+
+   '<button class="go" style="margin-top:12px" data-act="sumclose">Spend it</button></div></div>';
+ }
+ h+='<div class="nav">'+[["home","Walk"],["offers","Offers"],["voucher","Voucher"],["you","You"]].map(function(x){return'<button data-act="nav" data-v="'+x[0]+'"'+(tab===x[0]?' class="on"':"")+'>'+ICON[x[0]]+x[1]+'</button>';}).join("")+'</div>';
+ $("ui").innerHTML=h;updateCd();updateMap();
+}
+function renderCafe(){
+ var keep=$("code")?$("code").value:"";
+ var h='<div class="box"><h3>Campus Brew Cafe</h3><div class="sub">Counter station. Any phone or tablet browser, no hardware.</div>'+
+ '<button class="btn" data-act="scan">Scan customer QR</button><div class="note" style="margin-top:6px">In this demo the scan reads the QR on the phone. The real page uses the camera.</div>'+
+ '<div class="sub" style="margin-top:14px">Or type the customer\'s 6-digit code</div><input class="inp" id="code" inputmode="numeric" maxlength="6" aria-label="6-digit code" placeholder="000000"><button class="btn alt" data-act="verify">Verify code</button>';
+ if(S.res)h+='<div class="res '+S.res.k+'" role="status"><b>'+S.res.a+'</b>'+S.res.b+'</div>';
+ h+='</div><div class="box"><h3>Redeemed today</h3><ul class="rows">';
+ if(!S.reds.length)h+='<li><span class="sub">Nothing yet.</span></li>';
+ S.reds.forEach(function(r){h+='<li><span>'+r.title+'</span><span class="sub">'+r.t+' #'+r.ref+'</span></li>';});
+ h+='</ul></div>';
+ $("cafe").innerHTML=h;$("code").value=keep;
+}
+function renderFounder(){
+ var c=S.cal,disc=0,comm=0;
+ S.reds.forEach(function(r){var d=c.bill*r.pct/100;disc+=d;comm+=(c.bill-d)*0.10;});
+ var adRev=S.adViews*c.adBdt;
+ var h='<div class="tiles"><div class="tile"><b>'+kam(S.minted)+'</b><span>Kamai earned by walking</span></div><div class="tile"><b>'+num(S.blocked)+'</b><span>Fake or vehicle steps blocked</span></div><div class="tile"><b>'+kam(S.bonus)+'</b><span>Bonus Kamai (streaks, invites)</span></div><div class="tile"><b>'+S.redeemed+' of '+S.bought+'</b><span>Vouchers redeemed</span></div><div class="tile"><b>'+comm.toFixed(0)+' BDT</b><span>Cafe commission (10% of net bill)</span></div><div class="tile"><b>'+adRev.toFixed(2)+' BDT</b><span>Ad income, '+S.adViews+' ad views</span></div></div>';
+ h+='<div class="box"><h3>What a cafe pays per redemption</h3><div class="note">Assumes an average bill of '+c.bill+' BDT. The cafe funds the discount and the commission.</div><div class="wrap"><table class="tbl"><tr><th>Offer</th><th>Kamai</th><th>Discount</th><th>Commission</th><th>Cafe cost</th></tr>';
+ OFFERS.forEach(function(o){var d=c.bill*o.pct/100,m=(c.bill-d)*0.10;h+='<tr><td>'+o.title.replace(" any coffee"," coffee")+'</td><td>'+kam(o.cost)+'</td><td>'+d.toFixed(0)+'</td><td>'+m.toFixed(1)+'</td><td>'+((d+m)/c.bill*100).toFixed(0)+'%</td></tr>';});
+ h+='</table></div><div class="note" style="margin-top:6px">Amounts in BDT. Whether cafes accept a cost near 20 to 28% of the bill is the main thing the pilot must test.</div></div>';
+ var reds=c.users*c.perweek*c.weeks,est=reds*c.bill*0.85*0.10;
+ h+='<div class="box"><h3>Pilot calculator</h3>'+
+ '<label class="fld">Student testers<input data-cal="users" type="number" min="0" value="'+c.users+'"></label>'+
+ '<label class="fld">Vouchers per student per week<input data-cal="perweek" type="number" min="0" step="0.5" value="'+c.perweek+'"></label>'+
+ '<label class="fld">Weeks<input data-cal="weeks" type="number" min="1" value="'+c.weeks+'"></label>'+
+ '<label class="fld">Average bill (BDT)<input data-cal="bill" type="number" min="0" value="'+c.bill+'"></label>'+
+ '<label class="fld">Income per ad view (BDT), a guess<input data-cal="adBdt" type="number" min="0" step="0.05" value="'+c.adBdt+'"></label>'+
+ '<div style="margin-top:8px"><span class="note">Estimated commission over the pilot</span><div class="big" id="est">'+num(Math.round(est))+' BDT</div><div class="note" id="estn">'+num(reds)+' redemptions, about 15% average discount. A pilot validates the idea; it is not a revenue plan.</div></div>'+
+ '<div class="note" style="margin-top:8px">Every session shows two ads. The ad income figure above is a placeholder to replace with real ad-network numbers from the pilot.</div></div>';
+ h+='<div class="box"><h3>Proposed pilot targets</h3><ul class="t"><li>150 weekly active walkers out of 300 installs</li><li>30% still walking at week 4</li><li>Under 5% of Kamai reversed as fraud</li><li>50% of purchased vouchers redeemed</li><li>7 of 10 cafes want to continue</li><li>Most walkers finish sessions they start (two ads per session may cost users; measure it)</li></ul><div class="note" style="margin-top:6px">Stop or redesign if these are clearly missed by week 6.</div></div>';
+ $("founder").innerHTML=h;
+}
+function renderAll(){renderPhone();renderCafe();renderFounder();}
+function updateCd(){
+ var v=S.cur,cd=$("cd"),b=$("cdbar");
+ if(v&&v.status==="GENERATED"&&cd){var left=Math.max(0,v.exp-nowS());cd.textContent=Math.floor(left/60)+":"+String(Math.floor(left%60)).padStart(2,"0");if(b)b.style.width=(left/RULES.ttl*100)+"%";}
+}
+function tick(){
+ var changed=false;
+ S.vouchers.forEach(function(v){if(v.status==="GENERATED"&&nowS()>=v.exp){expire(v);changed=true;}});
+ if(changed){renderAll();return;}
+ if(S.ad){updateAd();return;}
+ updateCd();
+}
+document.addEventListener("click",function(e){
+ var b=e.target.closest("[data-act]");if(!b)return;var a=b.getAttribute("data-act");
+ if(a==="sim")sim(b.getAttribute("data-k"));
+ else if(a==="nav"){tab=b.getAttribute("data-v");renderPhone();}
+ else if(a==="buy")buy(b.getAttribute("data-id"));
+ else if(a==="adstart")openAd("start");
+ else if(a==="adend")openAd("end");
+ else if(a==="addone")finishAd();
+ else if(a==="adclose")closeAd();
+ else if(a==="sumclose"){S.summary=null;tab="offers";renderPhone();}
+ else if(a==="skip"){S.offset+=600;tick();renderAll();toast("Skipped 10 minutes");}
+ else if(a==="nextday"){
+  if(S.sess){toast("End your session first");return;}
+  S.steps=0;S.day++;if(S.streakDay<S.day-1)S.streak=0;S.offset+=86400;tick();S.log.unshift({ok:true,t:clock(),a:"New day",b:"Daily step cap reset"});renderAll();toast("Next day: daily cap reset");}
+ else if(a==="plus"){S.plus=!S.plus;toast(S.plus?"Plus on: double rate, 20,000 step cap":"Plus off");renderAll();}
+ else if(a==="friendjoin"){if(S.friend){toast("A friend is already waiting");return;}S.friend=1;S.log.unshift({ok:true,t:clock(),a:"Friend joined",b:"You both get 1.00 Kamai once they walk 5,000 steps"});toast("Friend joined with your code");renderAll();}
+ else if(a==="friendwalk"){if(S.friend!==1)return;S.friend=0;S.friends++;S.cents+=RULES.refBonus;S.bonus+=RULES.refBonus;S.log.unshift({ok:true,t:clock(),a:"+"+kam(RULES.refBonus)+" Kamai",b:"Your friend walked 5,000 steps: invite bonus"});toast("+"+kam(RULES.refBonus)+" Kamai invite bonus");renderAll();}
+ else if(a==="reset"){var w=$("world");S=fresh();tab="home";renderAll();toast("Demo reset");}
+ else if(a==="scan"){S.res=S.cur?redeem(S.cur.token,"cafe"):{k:"x",a:"No QR",b:"Get a voucher on the phone first."};renderAll();}
+ else if(a==="verify"){S.res=redeem($("code").value,"cafe");$("code").value="";renderAll();}
+ else if(a==="panel"){var v=b.getAttribute("data-v");["cafe","founder"].forEach(function(n){$("p-"+n).classList.toggle("on",n===v);});document.querySelectorAll(".tabs button").forEach(function(x){x.classList.toggle("on",x===b);});}
+});
+// The voucher ticket leans toward the pointer and catches a little light.
+document.addEventListener("pointermove",function(e){
+ var t=e.target.closest&&e.target.closest("[data-tilt]");if(!t||e.pointerType==="touch")return;
+ var r=t.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;
+ t.style.setProperty("--ty",((px-.5)*14).toFixed(1)+"deg");t.style.setProperty("--tx",((.5-py)*14).toFixed(1)+"deg");
+ t.style.setProperty("--gx",(px*100).toFixed(0)+"%");t.style.setProperty("--gy",(py*100).toFixed(0)+"%");
+});
+document.addEventListener("pointerout",function(e){
+ var t=e.target.closest&&e.target.closest("[data-tilt]");if(!t||t.contains(e.relatedTarget))return;
+ t.style.setProperty("--ty","0deg");t.style.setProperty("--tx","0deg");
+});
+document.addEventListener("input",function(e){
+ var f=e.target.getAttribute&&e.target.getAttribute("data-cal");if(!f)return;
+ S.cal[f]=Math.max(0,Number(e.target.value)||0);
+ var c=S.cal,reds=c.users*c.perweek*c.weeks;
+ $("est").textContent=num(Math.round(reds*c.bill*0.85*0.10))+" BDT";
+ $("estn").textContent=num(reds)+" redemptions, about 15% average discount. A pilot validates the idea; it is not a revenue plan.";
+});
+setInterval(tick,1000);
+renderAll();
+})();
+</script>
+</body>
+</html>

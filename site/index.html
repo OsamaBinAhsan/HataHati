@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HataHati: walk to class, get a coffee</title>
+<meta name="description" content="HataHati turns your daily steps into vouchers for cafes near campus. Free Android app for Dhaka students.">
+<meta name="theme-color" content="#0f1f3d">
+<style>
+:root{--ink:#0f1f3d;--paper:#f3f6f5;--yellow:#ffc400;--yellow-d:#d69e00;--green:#0a7b55;--green-d:#06583c;--mut:#5b6b80;--line:#d5dde2}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:17px/1.6 "Avenir Next","Segoe UI","Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+a{color:var(--green-d)}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px;border-radius:6px}
+.wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:1rem 0}
+.brand{display:flex;align-items:center;gap:.6rem;font-weight:800;font-size:1.25rem;letter-spacing:.01em}
+.brand i{width:2.1rem;height:2.1rem;border-radius:50%;background:var(--yellow);border:3px solid var(--yellow-d);display:grid;place-items:center;font-style:normal;font-size:.8rem;font-weight:900;color:var(--ink)}
+.lang{background:none;border:1.5px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:.4rem .95rem;font:inherit;font-size:.95rem;cursor:pointer;min-height:44px}
+.hero{background:var(--ink);color:#fff;overflow:hidden}
+.hero .wrap{display:grid;gap:2rem;padding-bottom:3.5rem;align-items:center}
+.hero .brand{color:#fff}
+h1{font-size:clamp(2.1rem,7vw,3.7rem);line-height:1.08;margin:.4rem 0 1rem;font-weight:800;letter-spacing:-.01em;max-width:14ch}
+.lead{font-size:1.15rem;color:#c9d4e6;max-width:34rem;margin:0 0 1.6rem}
+.cta{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;background:var(--yellow);color:var(--ink);text-decoration:none;font-weight:800;font-size:1.2rem;padding:.85rem 1.8rem;border-radius:14px;min-height:56px;box-shadow:0 4px 0 var(--yellow-d);transition:transform .08s,box-shadow .08s}
+.cta:active{transform:translateY(3px);box-shadow:0 1px 0 var(--yellow-d)}
+.cta small{font-weight:600;font-size:.8rem;opacity:.75}
+.note{color:#9fb0cc;font-size:.9rem;margin-top:.9rem}
+.art{width:100%;max-width:26rem;justify-self:center}
+.art svg{width:100%;height:auto;display:block}
+.route{stroke-dasharray:640;stroke-dashoffset:640;animation:draw 2.6s .3s ease-out forwards}
+.ticket,.coin{opacity:0;animation:pop .5s ease-out forwards}
+.coin{animation-delay:.2s}.ticket{animation-delay:2.4s}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.route{animation:none;stroke-dashoffset:0}.ticket,.coin{animation:none;opacity:1}}
+section{padding:3rem 0}
+h2{font-size:1.7rem;line-height:1.2;margin:0 0 1.2rem}
+.how{display:grid;gap:1rem}
+.how div{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.2rem 1.3rem}
+.how b{display:block;font-size:1.15rem;margin-bottom:.2rem}
+.how p{margin:0;color:var(--mut)}
+.install{background:#fff;border-block:1px solid var(--line)}
+ol{margin:0;padding-left:1.4rem;max-width:40rem}
+ol li{margin:.7rem 0;padding-left:.3rem}
+.facts{display:grid;gap:.5rem;color:var(--mut);margin-top:1.4rem;font-size:.95rem;max-width:40rem}
+footer{padding:2rem 0 3rem;color:var(--mut);font-size:.92rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;justify-content:space-between}
+[hidden]{display:none!important}
+@media (min-width:760px){.hero .wrap{grid-template-columns:1.1fr .9fr}.how{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="wrap">
+    <header class="top" style="grid-column:1/-1">
+      <div class="brand"><i aria-hidden="true">HH</i> HataHati</div>
+      <button class="lang" id="lang" type="button" aria-label="Switch language">বাংলা</button>
+    </header>
+    <div>
+      <h1 data-t="h1">Walk to class. Get a coffee.</h1>
+      <p class="lead" data-t="lead">HataHati turns your daily steps into vouchers for cafes around campus. Free for students.</p>
+      <a class="cta" id="dl" href="downloads/hatahati.apk" download>
+        <span data-t="download">Download for Android</span>
+        <small id="ver">APK</small>
+      </a>
+      <p class="note" data-t="note">Android only for now. The file is about 70 MB.</p>
+    </div>
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 400 360" role="img">
+        <path class="route" d="M40 300 C 90 300, 80 210, 140 215 S 210 280, 250 220 S 300 120, 330 100" fill="none" stroke="#ffc400" stroke-width="8" stroke-linecap="round" stroke-dasharray="640"/>
+        <g class="coin"><circle cx="48" cy="300" r="26" fill="#d69e00"/><circle cx="48" cy="300" r="21" fill="#ffc400"/><text x="48" y="307" text-anchor="middle" font-size="18" font-weight="900" fill="#0f1f3d" font-family="sans-serif">HH</text></g>
+        <g class="ticket" transform="rotate(-5 300 90)">
+          <rect x="205" y="30" width="190" height="130" rx="16" fill="#fff"/>
+          <circle cx="205" cy="95" r="10" fill="#0f1f3d"/><circle cx="395" cy="95" r="10" fill="#0f1f3d"/>
+          <line x1="218" y1="95" x2="382" y2="95" stroke="#d5dde2" stroke-dasharray="5 5" stroke-width="2"/>
+          <text x="222" y="68" font-size="20" font-weight="800" fill="#0f1f3d" font-family="sans-serif">Free coffee</text>
+          <text x="222" y="86" font-size="12" fill="#5b6b80" font-family="sans-serif">Campus cafe</text>
+          <rect x="230" y="108" width="40" height="40" rx="4" fill="#0f1f3d"/><rect x="236" y="114" width="10" height="10" fill="#fff"/><rect x="254" y="114" width="10" height="10" fill="#fff"/><rect x="236" y="132" width="10" height="10" fill="#fff"/><rect x="252" y="130" width="6" height="6" fill="#ffc400"/>
+          <text x="286" y="136" font-size="19" font-weight="900" letter-spacing="2" fill="#0a7b55" font-family="sans-serif">482 913</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2 data-t="howH">How it works</h2>
+    <div class="how">
+      <div><b data-t="how1h">Walk</b><p data-t="how1">Start a walk, watch a short ad, then go to class. 1,000 steps earn 1 Kamai, up to 10,000 steps a day.</p></div>
+      <div><b data-t="how2h">Collect</b><p data-t="how2">End the walk with another short ad and your Kamai are added. Keep a streak for a bonus.</p></div>
+      <div><b data-t="how3h">Eat</b><p data-t="how3">Swap Kamai for a voucher, show the QR code at the counter within 10 minutes, and enjoy.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="install">
+  <div class="wrap">
+    <h2 data-t="instH">Install in 4 steps</h2>
+    <ol>
+      <li data-t="i1">Open this page on your Android phone and tap <b>Download for Android</b>.</li>
+      <li data-t="i2">When the download finishes, tap the file. If your phone asks, allow installs from your browser.</li>
+      <li data-t="i3">If you see a Play Protect warning, tap <b>More details</b>, then <b>Install anyway</b>. The app is new and not on the Play Store yet.</li>
+      <li data-t="i4">Open HataHati, sign in with your phone number and allow step access in Health Connect.</li>
+    </ol>
+    <div class="facts">
+      <span data-t="f1">Needs Android 8 or newer. On Android 13 and older, Health Connect is a free app from the Play Store.</span>
+      <span data-t="f2">Your phone must record steps (Google Fit or Samsung Health on).</span>
+      <span data-t="f3">This is an early version. If something breaks, tell us at the email below.</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>HataHati <span id="ver2"></span></span>
+    <span><a id="priv" href="#" data-t="privacy">Privacy policy</a> · <a id="terms" href="#" data-t="terms">Terms of use</a> · <a id="mail" href="#">Contact</a></span>
+  </div>
+</footer>
+
+<script>
+// ---- Edit these three lines for each release ----
+var CONFIG = {
+  version: "0.1.0",
+  apkUrl: "downloads/hatahati.apk",
+  apiHost: "https://YOUR-BACKEND.example.com", // privacy and terms pages live on your server
+  email: "hello@YOURDOMAIN.com"
+};
+var T = {
+  en:{h1:"Walk to class. Get a coffee.",lead:"HataHati turns your daily steps into vouchers for cafes around campus. Free for students.",download:"Download for Android",note:"Android only for now. The file is about 70 MB.",howH:"How it works",how1h:"Walk",how1:"Start a walk, watch a short ad, then go to class. 1,000 steps earn 1 Kamai, up to 10,000 steps a day.",how2h:"Collect",how2:"End the walk with another short ad and your Kamai are added. Keep a streak for a bonus.",how3h:"Eat",how3:"Swap Kamai for a voucher, show the QR code at the counter within 10 minutes, and enjoy.",instH:"Install in 4 steps",i1:"Open this page on your Android phone and tap <b>Download for Android</b>.",i2:"When the download finishes, tap the file. If your phone asks, allow installs from your browser.",i3:"If you see a Play Protect warning, tap <b>More details</b>, then <b>Install anyway</b>. The app is new and not on the Play Store yet.",i4:"Open HataHati, sign in with your phone number and allow step access in Health Connect.",f1:"Needs Android 8 or newer. On Android 13 and older, Health Connect is a free app from the Play Store.",f2:"Your phone must record steps (Google Fit or Samsung Health on).",f3:"This is an early version. If something breaks, tell us at the email below.",privacy:"Privacy policy",terms:"Terms of use",contact:"Contact",langBtn:"বাংলা",title:"HataHati: walk to class, get a coffee"},
+  bn:{h1:"ক্লাসে হেঁটে যান। কফি পান।",lead:"হাঁটাহাঁটি আপনার প্রতিদিনের পদক্ষেপকে ক্যাম্পাসের আশেপাশের ক্যাফের ভাউচারে বদলে দেয়। শিক্ষার্থীদের জন্য বিনামূল্যে।",download:"অ্যান্ড্রয়েডের জন্য ডাউনলোড",note:"আপাতত শুধু অ্যান্ড্রয়েড। ফাইলটি প্রায় ৭০ এমবি।",howH:"কীভাবে কাজ করে",how1h:"হাঁটুন",how1:"হাঁটা শুরু করুন, একটি ছোট বিজ্ঞাপন দেখুন, তারপর ক্লাসে যান। ১,০০০ পদক্ষেপে ১ কামাই, দিনে সর্বোচ্চ ১০,০০০ পদক্ষেপ পর্যন্ত।",how2h:"জমা করুন",how2:"আরেকটি ছোট বিজ্ঞাপন দেখে হাঁটা শেষ করলে কামাই যোগ হবে। প্রতিদিন হাঁটলে স্ট্রিক বোনাস পাবেন।",how3h:"খান",how3:"কামাইয়ের বদলে ভাউচার নিন, ১০ মিনিটের মধ্যে কাউন্টারে কিউআর কোড দেখান, আর উপভোগ করুন।",instH:"৪ ধাপে ইনস্টল করুন",i1:"আপনার অ্যান্ড্রয়েড ফোনে এই পেজ খুলে <b>অ্যান্ড্রয়েডের জন্য ডাউনলোড</b> চাপুন।",i2:"ডাউনলোড শেষ হলে ফাইলটি চাপুন। ফোন জিজ্ঞেস করলে ব্রাউজার থেকে ইনস্টলের অনুমতি দিন।",i3:"প্লে প্রোটেক্ট সতর্কতা এলে <b>আরও বিস্তারিত</b> চেপে <b>তবুও ইনস্টল করুন</b> চাপুন। অ্যাপটি নতুন, এখনও প্লে স্টোরে নেই।",i4:"হাঁটাহাঁটি খুলে ফোন নম্বর দিয়ে সাইন ইন করুন এবং হেলথ কানেক্টে স্টেপের অনুমতি দিন।",f1:"অ্যান্ড্রয়েড ৮ বা নতুন লাগবে। অ্যান্ড্রয়েড ১৩ ও পুরনো সংস্করণে হেলথ কানেক্ট প্লে স্টোরের একটি বিনামূল্যের অ্যাপ।",f2:"আপনার ফোনে স্টেপ রেকর্ড চালু থাকতে হবে (গুগল ফিট বা স্যামসাং হেলথ)।",f3:"এটি প্রাথমিক সংস্করণ। কিছু ঠিকমতো না চললে নিচের ইমেইলে জানান।",privacy:"গোপনীয়তা নীতি",terms:"ব্যবহারের শর্ত",contact:"যোগাযোগ",langBtn:"English",title:"হাঁটাহাঁটি: ক্লাসে হেঁটে যান, কফি পান"}
+};
+var lang = (localStorage.getItem("hh-lang") || (navigator.language||"").slice(0,2) === "bn" ? "bn" : "en");
+try { lang = localStorage.getItem("hh-lang") || lang; } catch(e) {}
+function apply(){
+  var d = T[lang];
+  document.documentElement.lang = lang;
+  document.title = d.title;
+  document.querySelectorAll("[data-t]").forEach(function(n){ n.innerHTML = d[n.getAttribute("data-t")]; });
+  document.getElementById("lang").textContent = d.langBtn;
+  document.getElementById("mail").textContent = d.contact;
+}
+document.getElementById("lang").addEventListener("click", function(){
+  lang = lang === "en" ? "bn" : "en";
+  try { localStorage.setItem("hh-lang", lang); } catch(e) {}
+  apply();
+});
+document.getElementById("dl").href = CONFIG.apkUrl;
+document.getElementById("ver").textContent = "v" + CONFIG.version + " · APK";
+document.getElementById("ver2").textContent = "v" + CONFIG.version;
+document.getElementById("priv").href = CONFIG.apiHost + "/privacy";
+document.getElementById("terms").href = CONFIG.apiHost + "/terms";
+document.getElementById("mail").href = "mailto:" + CONFIG.email;
+apply();
+</script>
+</body>
+</html>
