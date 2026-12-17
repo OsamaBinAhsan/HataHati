@@ -44,8 +44,6 @@
         {
           "android": {
             "minSdkVersion": 26,
-            "compileSdkVersion": 36,
-            "targetSdkVersion": 36,
             "enableMinifyInReleaseBuilds": false,
             "enableShrinkResourcesInReleaseBuilds": false,
             "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { *; }\n-keep class androidx.work.impl.WorkDatabase_Impl { *; }\n-keep class androidx.work.** { *; }\n-keep class com.google.android.gms.ads.** { *; }\n"
