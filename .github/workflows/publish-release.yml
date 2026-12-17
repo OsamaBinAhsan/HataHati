@@ -1,0 +1,29 @@
+name: Publish APK as a release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build run number to publish (the long number in the run's address)"
+        required: true
+      tag:
+        description: "Release name, for example v0.1.1"
+        required: true
+        default: "v0.1.1"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the APK from the build
+        run: gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -n hatahati-apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Publish
+        run: gh release create "${{ inputs.tag }}" hatahati.apk -R "${{ github.repository }}" --title "HataHati ${{ inputs.tag }}" --notes "Android test build. Uninstall any older HataHati first, then install this file." 
+        env:
+          GH_TOKEN: ${{ github.token }}

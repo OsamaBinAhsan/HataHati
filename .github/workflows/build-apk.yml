@@ -12,6 +12,9 @@ on:
         required: true
         default: "1"
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -60,3 +63,8 @@ jobs:
           name: hatahati-apk
           path: app/hatahati.apk
           retention-days: 30
+
+      - name: Publish as a release
+        run: gh release create "build-${{ github.run_number }}" hatahati.apk --title "HataHati build ${{ github.run_number }}" --notes "Android test build. Uninstall any older HataHati first, then install this file."
+        env:
+          GH_TOKEN: ${{ github.token }}
