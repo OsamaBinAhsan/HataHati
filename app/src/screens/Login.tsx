@@ -1,0 +1,76 @@
+import React, { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ApiError, requestOtp, verifyOtp } from '../api';
+import { Button, H1, Muted } from '../components/ui';
+import { useT } from '../i18n';
+import { C } from '../theme';
+
+export function Login({ onDone }: { onDone: () => void }) {
+  const { t, lang, setLang } = useT();
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [invite, setInvite] = useState('');
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const fail = (e: unknown) => setErr(e instanceof ApiError ? (e.code === 'ERR_OFFLINE' ? t('offline') : e.message) : t('error'));
+
+  const send = async () => {
+    setBusy(true); setErr(null);
+    try { await requestOtp(phone.trim()); setSent(true); } catch (e) { fail(e); } finally { setBusy(false); }
+  };
+  const verify = async () => {
+    setBusy(true); setErr(null);
+    try { await verifyOtp(phone.trim(), code.trim(), invite.trim().toUpperCase()); onDone(); } catch (e) { fail(e); } finally { setBusy(false); }
+  };
+
+  return (
+    <SafeAreaView style={s.root}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+          <Pressable onPress={() => setLang(lang === 'en' ? 'bn' : 'en')} style={s.lang} accessibilityRole="button">
+            <Text style={s.langText}>{lang === 'en' ? 'বাংলা' : 'English'}</Text>
+          </Pressable>
+          <View style={s.logo}><Text style={s.logoText}>HH</Text></View>
+          <H1 style={{ color: '#fff' }}>HataHati</H1>
+          <Text style={s.tag}>{t('tagline')}</Text>
+
+          <View style={s.form}>
+            {!sent ? (
+              <>
+                <Muted>{t('phone')}</Muted>
+                <TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={t('phoneHint')} style={s.input} maxLength={16} autoComplete="tel" />
+                <Button label={t('sendCode')} onPress={send} busy={busy} disabled={phone.trim().length < 10} />
+              </>
+            ) : (
+              <>
+                <Muted>{t('codeSent')} {phone}</Muted>
+                <TextInput value={code} onChangeText={setCode} keyboardType="number-pad" placeholder={t('code')} style={[s.input, s.code]} maxLength={6} autoComplete="sms-otp" />
+                <TextInput value={invite} onChangeText={setInvite} autoCapitalize="characters" placeholder={t('inviteCode')} style={s.input} maxLength={20} />
+                <Button label={t('verify')} onPress={verify} busy={busy} disabled={code.trim().length !== 6} />
+                <Button label={t('changeNumber')} kind="ghost" onPress={() => { setSent(false); setCode(''); setErr(null); }} />
+              </>
+            )}
+            {err ? <Text style={s.err} accessibilityLiveRegion="polite">{err}</Text> : null}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.ink },
+  body: { padding: 24, alignItems: 'center', flexGrow: 1, justifyContent: 'center' },
+  lang: { position: 'absolute', top: 8, right: 8, padding: 12 },
+  langText: { color: C.yellow, fontWeight: '700', fontSize: 15 },
+  logo: { width: 84, height: 84, borderRadius: 42, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center', marginBottom: 14, borderWidth: 5, borderColor: C.yellowDark },
+  logoText: { fontSize: 30, fontWeight: '900', color: C.ink },
+  tag: { color: '#b9c6da', fontSize: 17, marginTop: 4, marginBottom: 28 },
+  form: { width: '100%', maxWidth: 420, backgroundColor: '#fff', borderRadius: 20, padding: 18, gap: 12 },
+  input: { borderWidth: 1.5, borderColor: C.line, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 18, color: C.ink },
+  code: { letterSpacing: 6, textAlign: 'center', fontSize: 22 },
+  err: { color: C.red, fontSize: 14 },
+});
