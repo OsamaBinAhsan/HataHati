@@ -81,14 +81,22 @@ function refresh(): Promise<boolean> {
   return refreshing;
 }
 
+/** Reads a reply as JSON. A proxy page ("service starting", 502) is not JSON, so it becomes a clear error instead of a crash. */
+async function readJson(res: Response): Promise<any> {
+  const text = await res.text();
+  if (!text) return {};
+  try { return JSON.parse(text); } catch {
+    throw new ApiError(res.status, 'ERR_SERVER', `The server answered with an error page (HTTP ${res.status}). It may be restarting. Wait a minute and try again.`);
+  }
+}
+
 export async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
   let res = await raw(method, path, body);
   if (res.status === 401 && tokens) {
     if (await refresh()) res = await raw(method, path, body);
     else if (!tokens) onSignedOut();
   }
-  const text = await res.text();
-  const json = text ? JSON.parse(text) : {};
+  const json = await readJson(res);
   if (!res.ok) {
     if (res.status === 401 && !tokens) onSignedOut();
     throw new ApiError(res.status, json.code ?? 'ERR_UNKNOWN', json.message ?? 'Error');
@@ -100,16 +108,16 @@ export const requestOtp = (phone: string) => api('POST', '/v1/auth/otp-request',
 
 export async function verifyOtp(phone: string, code: string, referral?: string) {
   const res = await raw('POST', '/v1/auth/otp-verify', { phone_number: phone, code, referral_code: referral || undefined }, false);
-  const j = await res.json();
-  if (!res.ok) throw new ApiError(res.status, j.code ?? 'ERR_UNKNOWN', j.message ?? 'Error');
+  const j = await readJson(res);
+  if (!res.ok) throw new ApiError(res.status, j.code ?? 'ERR_UNKNOWN', `${j.message ?? 'Error'} (HTTP ${res.status})`);
   await saveTokens({ access: j.access_token, refresh: j.refresh_token });
   return j.user as { user_id: string; role: string };
 }
 
 export async function googleLogin(idToken: string, referral?: string) {
   const res = await raw('POST', '/v1/auth/google', { id_token: idToken, referral_code: referral || undefined }, false);
-  const j = await res.json();
-  if (!res.ok) throw new ApiError(res.status, j.code ?? 'ERR_UNKNOWN', j.message ?? 'Error');
+  const j = await readJson(res);
+  if (!res.ok) throw new ApiError(res.status, j.code ?? 'ERR_UNKNOWN', `${j.message ?? 'Error'} (HTTP ${res.status})`);
   await saveTokens({ access: j.access_token, refresh: j.refresh_token });
   return j.user as { user_id: string; role: string };
 }

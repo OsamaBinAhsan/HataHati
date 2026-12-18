@@ -26,7 +26,7 @@ export function Login({ onDone }: { onDone: () => void }) {
         ? e.code === 'ERR_OFFLINE' ? t('serverDown', { host: API_HOST })
         : e.code === 'ERR_GOOGLE_SETUP' ? `${t('googleSetup')} (${e.message})`
         : e.message
-        : t('error'),
+        : `${t('error')}: ${e instanceof Error ? e.message : String(e)}`,
     );
 
   const google = async () => {
