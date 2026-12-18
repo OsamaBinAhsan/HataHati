@@ -81,9 +81,18 @@ export async function verifyOtp(phone: string, code: string, referral?: string) 
   return j.user as { user_id: string; role: string };
 }
 
+export async function googleLogin(idToken: string, referral?: string) {
+  const res = await raw('POST', '/v1/auth/google', { id_token: idToken, referral_code: referral || undefined }, false);
+  const j = await res.json();
+  if (!res.ok) throw new ApiError(res.status, j.code ?? 'ERR_UNKNOWN', j.message ?? 'Error');
+  await saveTokens({ access: j.access_token, refresh: j.refresh_token });
+  return j.user as { user_id: string; role: string };
+}
+
 export async function signOut() {
   const t = tokens;
   await saveTokens(null);
+  try { (require('@react-native-google-signin/google-signin') as typeof import('@react-native-google-signin/google-signin')).GoogleSignin.signOut().catch(() => {}); } catch { /* not signed in with Google */ }
   if (t) await raw('POST', '/v1/auth/logout', { refresh_token: t.refresh }, false).catch(() => {});
 }
 

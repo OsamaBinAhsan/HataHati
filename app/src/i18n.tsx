@@ -3,6 +3,10 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 
 const en = {
   tagline: 'Walk. Earn. Eat.',
+  google: 'Continue with Google',
+  or: 'or use your phone number',
+  googleSetup: 'Google sign-in is not set up correctly on this build.',
+  serverDown: 'Cannot reach the server ({host}). Check your internet. If this keeps happening the server may be offline.',
   phone: 'Phone number',
   phoneHint: '01XXXXXXXXX',
   sendCode: 'Send code',
@@ -77,6 +81,10 @@ const en = {
 export type Key = keyof typeof en;
 const bn: Record<Key, string> = {
   tagline: 'হাঁটুন। আয় করুন। খান।',
+  google: 'গুগল দিয়ে চালিয়ে যান',
+  or: 'অথবা ফোন নম্বর দিন',
+  googleSetup: 'এই ভার্সনে গুগল সাইন-ইন ঠিকমতো সেট করা নেই।',
+  serverDown: 'সার্ভারে সংযোগ হচ্ছে না ({host})। ইন্টারনেট দেখুন। বারবার হলে সার্ভার বন্ধ থাকতে পারে।',
   phone: 'ফোন নম্বর',
   phoneHint: '০১XXXXXXXXX',
   sendCode: 'কোড পাঠান',

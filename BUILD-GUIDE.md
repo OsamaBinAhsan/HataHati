@@ -1,45 +1,39 @@
 # HataHati: from this folder to a working app on your phone
 
 Two parts. Part 1 puts the server online. Part 2 builds the Android app that talks to it.
-Do the test version first (steps 1 to 4). The launch version (Part 3) needs your company, AdMob and Play accounts.
+Do the test version first (Parts 1 to 3). The launch version (Part 3) needs your company, AdMob and Play accounts.
 
 What was and was not checked: the server has 59 passing tests and a load test. The app was typechecked and bundled for Android, and its native Android settings were generated successfully. **It has never run on a real phone.** The first test on your phone is the real test, so expect a few small fixes.
 
 ---
 
-## Part 1. Put the server online (test version)
+## Part 1. Put the test server online (about 10 minutes, free)
 
-You need a free account on **Render** (render.com) or any host that runs a Dockerfile (Railway and Fly.io also work).
+1. Make a free account at **render.com** and sign in with GitHub.
+2. In Render: **New > Blueprint**, pick the **HataHati** repository, then **Connect**. Render reads `render.yaml` and creates the database and the server.
+3. Render asks for two values:
+   - `DEMO_STAFF_PHONE`: your own phone number (for example `01712345678`). It becomes the sign-in for the demo cafe's counter page.
+   - `GOOGLE_CLIENT_IDS`: leave empty for now, you fill it in after Part 2.
+4. Tap **Apply** and wait for the server to show **Live** (the first deploy takes 5 to 10 minutes).
+5. Copy the server's address, like `https://hatahati-api.onrender.com`. Open `/healthz` on it; you should see `{"ok":true}`. Also check `/privacy`.
 
-1. Put the `backend` folder in a GitHub repository (GitHub Desktop makes this point and click).
-2. On Render: **New > PostgreSQL**. Copy its **Internal Database URL**.
-3. On Render: **New > Web Service**, pick your repository, set the root directory to `backend`, runtime **Docker**.
-4. Add these environment variables:
+Notes: the free plan sleeps after 15 minutes without use, so the first request after a pause takes about a minute. The free database is deleted after 30 days; upgrade it before real users. This test server accepts fake ads, so keep its address private.
 
-| Name | Value |
-|---|---|
-| `NODE_ENV` | `development` (test only: login codes appear in the server log and ads are faked) |
-| `DATABASE_URL` | the Internal Database URL from step 2 |
-| `JWT_SECRET`, `VOUCHER_SECRET`, `OTP_SECRET` | three different random strings, 32+ characters each |
-| `TRUST_PROXY` | `1` |
+## Part 2. Turn on Google sign-in (laptop recommended)
 
-5. Deploy. Open `https://YOUR-SERVICE.onrender.com/healthz`. It should show `{"ok":true}`. Also check `/privacy` and `/terms`.
-6. Add a cafe and an offer. On your PC (needs Node.js), in the `backend` folder, using the **External Database URL** from Render:
+1. Open **console.cloud.google.com** and create a project called HataHati.
+2. **APIs and Services > OAuth consent screen**: choose External, app name HataHati, your email, then save. Under Audience, add yourself and your testers as **Test users** (while the app is in Testing, only these people can sign in).
+3. **APIs and Services > Credentials > Create credentials > OAuth client ID**, twice:
+   - **Web application**, name `HataHati web`. Copy its **Client ID** (ends in `.apps.googleusercontent.com`). This is the one the server and app use.
+   - **Android**, package name `com.hatahati.app`, and this SHA-1 fingerprint: `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` (the standard fingerprint of the test signing key the GitHub build uses). There is nothing to copy from this one.
+4. In Render, open the server, **Environment**, and paste the **Web** Client ID into `GOOGLE_CLIENT_IDS`. Save; the server restarts.
+5. Give the same Web Client ID to the app build (next part).
 
-```
-npm install
-set DATABASE_URL=PASTE-EXTERNAL-URL-HERE
-npm run admin -- merchant:create "Test Cafe" "Block D, NSU" 01700000000
-npm run admin -- offer:create MERCHANT-ID-FROM-PREVIOUS-STEP "Free coffee" 5
-```
+When you later publish on Google Play, Google re-signs the app with its own key. Then add a second Android client with the SHA-1 shown in Play Console under App signing.
 
-The first command prints the cafe's id. Paste it into the second.
+Cafe staff still sign in by phone number on the counter page (`/partner`); their code appears in the Render **Logs** tab on the test server.
 
-Run `npm run admin` alone to see every command and its exact arguments.
-
-7. Test cafe side: open `https://YOUR-SERVICE.onrender.com/partner` on any phone, sign in with the cafe staff phone number, and scan or type voucher codes.
-
-## Part 2. Build the Android app (no Android Studio needed)
+## Part 3. Build the Android app (no Android Studio needed)
 
 Expo builds it in the cloud. Free accounts queue for a while.
 
@@ -54,7 +48,7 @@ npx eas-cli@latest init
 ```
 
 4. Open `eas.json`. Under `preview`, set `EXPO_PUBLIC_API_URL` to your Render address. Keep `EXPO_PUBLIC_DEV_ADS` as `1` for now: it skips real ads against the test server.
-5. Build:
+5. Build (or use the GitHub build form, see below):
 
 ```
 npx eas-cli@latest build --platform android --profile preview
@@ -69,7 +63,7 @@ Things to check on that first walk, and tell me what you see:
 - Does the map show a green line?
 - After ending, do you get Kamai? If steps are refused, the app shows the reason. A refusal such as `ERR_MANUAL_ENTRY` means your phone's step source does not label its data as automatic, and I need to adjust the rule.
 
-## Part 3. Launch version
+## Part 4. Launch version
 
 Do these in the launch checklist doc first (company, AdMob, SMS provider, Play account). Then:
 

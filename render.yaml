@@ -1,0 +1,40 @@
+# One-tap test server on Render: Render dashboard > New > Blueprint > pick this repository.
+databases:
+  - name: hatahati-db
+    plan: free
+    databaseName: hatahati
+    user: hatahati
+
+services:
+  - type: web
+    name: hatahati-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /healthz
+    envVars:
+      # TEST SERVER ONLY: "development" accepts fake ads and prints sign-in codes to the log.
+      # Switch to production (see BUILD-GUIDE.md, Part 3) before real users.
+      - key: NODE_ENV
+        value: development
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: hatahati-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: VOUCHER_SECRET
+        generateValue: true
+      - key: OTP_SECRET
+        generateValue: true
+      - key: SMS_PROVIDER
+        value: console
+      - key: SEED_DEMO
+        value: "1"
+      - key: DEMO_STAFF_PHONE
+        sync: false
+      - key: GOOGLE_CLIENT_IDS
+        sync: false

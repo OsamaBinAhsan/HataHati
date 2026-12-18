@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ApiError, requestOtp, verifyOtp } from '../api';
+import { ApiError, googleLogin, requestOtp, verifyOtp } from '../api';
+import { API_HOST, GOOGLE_WEB_CLIENT_ID, PHONE_LOGIN } from '../config';
+import { googleIdToken } from '../google';
 import { Button, H1, Muted } from '../components/ui';
 import { useT } from '../i18n';
 import { C } from '../theme';
@@ -15,7 +17,22 @@ export function Login({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const fail = (e: unknown) => setErr(e instanceof ApiError ? (e.code === 'ERR_OFFLINE' ? t('offline') : e.message) : t('error'));
+  const fail = (e: unknown) =>
+    setErr(
+      e instanceof ApiError
+        ? e.code === 'ERR_OFFLINE' ? t('serverDown', { host: API_HOST })
+        : e.code === 'ERR_GOOGLE_SETUP' ? `${t('googleSetup')} (${e.message})`
+        : e.message
+        : t('error'),
+    );
+
+  const google = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const token = await googleIdToken();
+      if (token) { await googleLogin(token, invite.trim().toUpperCase()); onDone(); }
+    } catch (e) { fail(e); } finally { setBusy(false); }
+  };
 
   const send = async () => {
     setBusy(true); setErr(null);
@@ -38,13 +55,23 @@ export function Login({ onDone }: { onDone: () => void }) {
           <Text style={s.tag}>{t('tagline')}</Text>
 
           <View style={s.form}>
-            {!sent ? (
+            {GOOGLE_WEB_CLIENT_ID && !sent ? (
+              <>
+                <Button label={t('google')} kind="dark" onPress={google} busy={busy} />
+                {PHONE_LOGIN ? <Muted style={{ textAlign: 'center' }}>{t('or')}</Muted> : null}
+                {!PHONE_LOGIN ? <TextInput value={invite} onChangeText={setInvite} autoCapitalize="characters" placeholder={t('inviteCode')} style={s.input} maxLength={20} /> : null}
+              </>
+            ) : null}
+            {!PHONE_LOGIN && !GOOGLE_WEB_CLIENT_ID ? <Muted>Sign-in is not set up on this build.</Muted> : null}
+            {PHONE_LOGIN && !sent ? (
               <>
                 <Muted>{t('phone')}</Muted>
                 <TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={t('phoneHint')} style={s.input} maxLength={16} autoComplete="tel" />
-                <Button label={t('sendCode')} onPress={send} busy={busy} disabled={phone.trim().length < 10} />
+                <TextInput value={invite} onChangeText={setInvite} autoCapitalize="characters" placeholder={t('inviteCode')} style={s.input} maxLength={20} />
+                <Button label={t('sendCode')} onPress={send} busy={busy} disabled={phone.trim().length < 10} kind={GOOGLE_WEB_CLIENT_ID ? 'ghost' : 'primary'} />
               </>
-            ) : (
+            ) : null}
+            {sent ? (
               <>
                 <Muted>{t('codeSent')} {phone}</Muted>
                 <TextInput value={code} onChangeText={setCode} keyboardType="number-pad" placeholder={t('code')} style={[s.input, s.code]} maxLength={6} autoComplete="sms-otp" />
@@ -52,7 +79,7 @@ export function Login({ onDone }: { onDone: () => void }) {
                 <Button label={t('verify')} onPress={verify} busy={busy} disabled={code.trim().length !== 6} />
                 <Button label={t('changeNumber')} kind="ghost" onPress={() => { setSent(false); setCode(''); setErr(null); }} />
               </>
-            )}
+            ) : null}
             {err ? <Text style={s.err} accessibilityLiveRegion="polite">{err}</Text> : null}
           </View>
         </ScrollView>

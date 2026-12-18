@@ -7,6 +7,14 @@ on:
         description: "Server address the app should talk to (https://...)"
         required: true
         default: "https://YOUR-TEST-BACKEND.example.com"
+      google_web_client_id:
+        description: "Google OAuth Web client ID (ends in .apps.googleusercontent.com). Leave empty to hide the Google button."
+        required: false
+        default: ""
+      phone_login:
+        description: "1 = show phone-number sign-in, 0 = Google only"
+        required: true
+        default: "0"
       dev_ads:
         description: "1 = fake ads for testing against a test server, 0 = real ads"
         required: true
@@ -47,6 +55,8 @@ jobs:
         env:
           EXPO_PUBLIC_API_URL: ${{ inputs.api_url }}
           EXPO_PUBLIC_DEV_ADS: ${{ inputs.dev_ads }}
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ inputs.google_web_client_id }}
+          EXPO_PUBLIC_PHONE_LOGIN: ${{ inputs.phone_login }}
 
       - name: Build the APK (64-bit phones)
         working-directory: app/android
@@ -54,6 +64,8 @@ jobs:
         env:
           EXPO_PUBLIC_API_URL: ${{ inputs.api_url }}
           EXPO_PUBLIC_DEV_ADS: ${{ inputs.dev_ads }}
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ inputs.google_web_client_id }}
+          EXPO_PUBLIC_PHONE_LOGIN: ${{ inputs.phone_login }}
 
       - name: Name the file
         run: cp android/app/build/outputs/apk/release/app-release.apk hatahati.apk

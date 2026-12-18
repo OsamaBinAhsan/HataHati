@@ -66,8 +66,13 @@ export async function setOfferActive(db: Db, actor: string, offerId: string, act
   });
 }
 
-async function userByPhone(q: Queryable, rawPhone: string) {
-  const r = await q.query<{ user_id: string; role: string }>('SELECT user_id, role FROM users WHERE phone = $1', [normalizePhone(rawPhone)]);
+/** Finds a walker by phone number, or by email for Google sign-ins. */
+async function userByPhone(q: Queryable, who: string) {
+  const byEmail = who.includes('@');
+  const r = await q.query<{ user_id: string; role: string }>(
+    byEmail ? 'SELECT user_id, role FROM users WHERE email = $1' : 'SELECT user_id, role FROM users WHERE phone = $1',
+    [byEmail ? who.trim().toLowerCase() : normalizePhone(who)],
+  );
   if (r.rows.length === 0) throw new AppError(404, 'ERR_USER_NOT_FOUND');
   return r.rows[0];
 }
@@ -182,7 +187,7 @@ export async function stats(q: Queryable) {
 export async function deleteAccount(db: Db, userId: string) {
   await db.tx(async (q) => {
     await q.query(
-      `UPDATE users SET phone = 'deleted:' || user_id::text, suspended = TRUE, suspended_reason = 'deleted by user', deleted_at = now(), referral_code = 'DEL' || upper(substr(md5(user_id::text), 1, 8))
+      `UPDATE users SET phone = 'deleted:' || user_id::text, suspended = TRUE, suspended_reason = 'deleted by user', deleted_at = now(), google_sub = NULL, email = NULL, referral_code = 'DEL' || upper(substr(md5(user_id::text), 1, 8))
         WHERE user_id = $1 AND role = 'USER'`,
       [userId],
     );

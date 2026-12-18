@@ -16,6 +16,7 @@ import { activeSession, endSession, startSession } from './sessions.js';
 import { applyReferral, growthSummary } from './growth.js';
 import { ingestStepWindow } from './steps.js';
 import { deleteAccount } from './ops.js';
+import { googleIdKeys, signInWithGoogle, verifyGoogleIdToken, type GoogleIdKeys } from './google.js';
 import { purchaseVoucher, redeemVoucher } from './vouchers.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -30,10 +31,12 @@ const stepBody = z.object({
   data_origin: z.string().max(200).nullable().optional(),
 });
 
-export function buildServer(db: Db, secrets: Secrets, sms: SmsSender, opts: { rateLimit?: boolean; ads?: AdVerifier; adKeys?: KeyProvider; logger?: boolean; trustProxy?: boolean } = {}) {
+export function buildServer(db: Db, secrets: Secrets, sms: SmsSender, opts: { googleKeys?: GoogleIdKeys; googleClientIds?: string[]; rateLimit?: boolean; ads?: AdVerifier; adKeys?: KeyProvider; logger?: boolean; trustProxy?: boolean } = {}) {
   const production = process.env.NODE_ENV === 'production';
   const ads = opts.ads ?? (production ? (process.env.ADS_PROVIDER === 'admob' ? admobAds(db) : noAds) : devAds);
   const adKeys = opts.adKeys ?? googleKeys();
+  const idKeys = opts.googleKeys ?? googleIdKeys();
+  const googleClients = opts.googleClientIds ?? (process.env.GOOGLE_CLIENT_IDS ?? '').split(',').map((x) => x.trim()).filter(Boolean);
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 64 * 1024, trustProxy: opts.trustProxy ?? false });
 
   // Security headers on every response. The merchant page needs its own inline script and the camera.
@@ -101,6 +104,14 @@ export function buildServer(db: Db, secrets: Secrets, sms: SmsSender, opts: { ra
         expires_in: r.expiresIn,
         user: { user_id: r.user.userId, role: r.user.role },
       };
+    });
+
+    a.post('/v1/auth/google', { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }, async (req) => {
+      const b = z.object({ id_token: z.string().min(100).max(4000), referral_code: z.string().max(20).optional() }).parse(req.body);
+      if (googleClients.length === 0) throw new AppError(503, 'ERR_GOOGLE_OFF', 'Google sign-in is not set up yet');
+      const claims = await verifyGoogleIdToken(b.id_token, googleClients, idKeys);
+      const r = await signInWithGoogle(db, secrets.jwt, claims, b.referral_code);
+      return { status: 'SUCCESS', access_token: r.accessToken, refresh_token: r.refreshToken, expires_in: r.expiresIn, user: { user_id: r.user.userId, role: r.user.role } };
     });
 
     a.post('/v1/auth/refresh', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {

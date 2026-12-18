@@ -107,7 +107,7 @@ export async function verifyOtp(
   return { accessToken: signAccess(secrets.jwt, user), refreshToken: outcome.refreshToken, expiresIn: RULES.accessTokenTtlSeconds, user };
 }
 
-function signAccess(secret: string, user: SessionUser): string {
+export function signAccess(secret: string, user: SessionUser): string {
   return jwt.sign({ sub: user.userId, role: user.role, mid: user.merchantId }, secret, {
     algorithm: 'HS256',
     expiresIn: RULES.accessTokenTtlSeconds,
