@@ -8,7 +8,7 @@ import { Button, Card, Muted } from '../components/ui';
 import { MapView } from '../components/MapView';
 import { Planet } from '../components/Planet';
 import { KAMAI_PER_1000_STEPS } from '../config';
-import { haversineM } from '../geo';
+import { currentPlace, haversineM } from '../geo';
 import { openHealthSettings } from '../health';
 import { useT } from '../i18n';
 import { F, useTheme } from '../theme';
@@ -32,6 +32,8 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
   const [now, setNow] = useState(Date.now());
   const [view, setView] = useState<'planet' | 'map'>('planet');
   const [offers, setOffers] = useState<Offer[]>([]);
+  const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
+  useEffect(() => { currentPlace(false).then(setMe); }, [wallet?.kamai_balance]);
   useEffect(() => { cacheGet<Offer[]>('offers').then((o) => o && setOffers(o)); }, [wallet?.kamai_balance]);
   useEffect(() => {
     if (w.phase !== 'active') return;
@@ -53,6 +55,7 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
   const hour = new Date().getHours();
   const greet = hour < 5 ? t('greetNight') : hour < 12 ? t('greetMorning') : hour < 17 ? t('greetAfternoon') : t('greetEvening');
   const target = offers.length ? (offers.filter((o) => Number(o.cost_kamai) > balance).sort((a, b) => Number(a.cost_kamai) - Number(b.cost_kamai))[0] ?? offers.slice().sort((a, b) => Number(a.cost_kamai) - Number(b.cost_kamai))[0]) : null;
+  const pins = useMemo(() => { const seen = new Set<string>(); return offers.filter((o) => o.lat != null && o.lng != null && !seen.has(o.business_name) && seen.add(o.business_name)).map((o) => ({ lat: o.lat as number, lng: o.lng as number })); }, [offers]);
   const tc = target ? Number(target.cost_kamai) : 0;
   const errText =
     w.error === 'health_unavailable' || w.error === 'health_update' ? `${t('healthNeeded')} ${t('healthInstall')}`
@@ -120,6 +123,10 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
                   <Muted>{target.business_name}</Muted>
                 </Card>
               ) : null}
+              <View style={s.miniMap}>
+                {!active ? <MapView me={me} pins={pins} interactive={false} /> : null}
+                <View style={s.miniChip}><Text style={{ color: '#101B3B', fontWeight: '800', fontSize: 13 }}>{digits(pins.length)} {t('tabCafes')}</Text></View>
+              </View>
               {errBlock}
             </ScrollView>
           </SafeAreaView>
@@ -135,7 +142,7 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
         </>
       ) : (
         <View style={{ flex: 1, backgroundColor: '#0C1235' }}>
-          {view === 'map' ? <MapView trail={w.trail} /> : (
+          {view === 'map' ? <MapView trail={w.trail} me={me} follow /> : (
             <Svg style={StyleSheet.absoluteFill}>
               <Defs><LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#0C1235" /><Stop offset="0.55" stopColor="#3a2a78" /><Stop offset="1" stopColor="#d63a78" /></LinearGradient></Defs>
               <Rect width="100%" height="100%" fill="url(#sky)" />
@@ -198,6 +205,8 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
 }
 
 const mk = (C: Pal) => StyleSheet.create({
+  miniMap: { height: 190, borderRadius: 26, overflow: 'hidden', borderWidth: 1.5, borderColor: C.line },
+  miniChip: { position: 'absolute', left: 12, bottom: 12, backgroundColor: '#fff', borderRadius: 99, paddingHorizontal: 14, paddingVertical: 7, elevation: 3 },
   greet: { color: C.muted, fontSize: 15 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 6 },
   coin: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#FFB300', alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#C98C00' },

@@ -1,13 +1,13 @@
 import * as SecureStore from 'expo-secure-store';
 import React, { useCallback, useEffect, useState, useMemo} from 'react';
-import * as Location from 'expo-location';
 import { Alert, FlatList, Modal, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, ApiError, cacheGet, cacheSet, Offer, Voucher, Wallet } from '../api';
 import { Button, Card, H1, Muted } from '../components/ui';
-import { haversineM, locationAllowed } from '../geo';
+import { currentPlace, haversineM } from '../geo';
+import { MapView } from '../components/MapView';
 import { useT } from '../i18n';
 import { useTheme } from '../theme';
 import type { Pal } from '../theme';
@@ -45,17 +45,18 @@ export function Rewards({ wallet, refresh }: { wallet: Wallet | null; refresh: (
   const balance = Number(wallet?.kamai_balance ?? 0);
 
   const locate = async (ask: boolean) => {
-    try {
-      if (!(await locationAllowed(ask))) { setLocAsk(true); return; }
-      const p = await Location.getLastKnownPositionAsync() ?? await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      setMe({ lat: p.coords.latitude, lng: p.coords.longitude }); setLocAsk(false);
-    } catch { setLocAsk(true); }
+    const p = await currentPlace(ask);
+    if (p) { setMe(p); setLocAsk(false); } else setLocAsk(true);
   };
   useEffect(() => { locate(false); }, []);
 
   // About 80 m a minute, and streets are never a straight line, so add a third.
   const mins = (o: Offer) => (me && o.lat != null && o.lng != null
     ? Math.max(1, Math.ceil((haversineM({ ...me, t: 0 }, { lat: o.lat, lng: o.lng, t: 0 }) * 1.3) / 80)) : null);
+  const pins = useMemo(() => {
+    const seen = new Set<string>();
+    return offers.filter((o) => o.lat != null && o.lng != null && !seen.has(o.business_name) && seen.add(o.business_name)).map((o) => ({ lat: o.lat as number, lng: o.lng as number, label: o.business_name }));
+  }, [offers]);
   const shownOffers = offers
     .map((o) => ({ o, m: mins(o) }))
     .filter(({ m }) => lim === null || m === null || m <= lim)
@@ -86,7 +87,7 @@ export function Rewards({ wallet, refresh }: { wallet: Wallet | null; refresh: (
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: C.paper }}>
       <View style={s.head}>
-        <H1>{t('rewards')}</H1>
+        <H1>{t('tabCafes')}</H1>
         <Text style={s.bal}>{balance.toFixed(2)} {t('kamai')}</Text>
       </View>
       <FlatList
@@ -97,6 +98,10 @@ export function Rewards({ wallet, refresh }: { wallet: Wallet | null; refresh: (
         ListEmptyComponent={loading ? undefined : <Muted style={{ textAlign: 'center', marginTop: 40 }}>{offers.length && lim !== null ? t('nearNone') : t('offersEmpty')}</Muted>}
         ListHeaderComponent={<View style={{ gap: 10 }}>
           {voucher && !shown ? <Button label={`${t('yourVoucher')}: ${voucher.title}`} kind="dark" onPress={() => setShown(true)} /> : null}
+          <View style={s.mapBox}>
+            <MapView me={me} pins={pins} ringM={lim ? (lim * 80) / 1.3 : null} />
+            <View style={s.mapChip}><Text style={{ color: '#101B3B', fontWeight: '800', fontSize: 13 }}>{pins.length} {t('tabCafes')}</Text></View>
+          </View>
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <RingGraphic lim={lim} />
             <View style={{ flex: 1, gap: 8 }}>
@@ -176,6 +181,8 @@ function VoucherModal({ voucher, visible, onClose }: { voucher: Voucher | null; 
 }
 
 const mk = (C: Pal) => StyleSheet.create({
+  mapBox: { height: 230, borderRadius: 26, overflow: 'hidden', borderWidth: 1.5, borderColor: C.line },
+  mapChip: { position: 'absolute', left: 12, bottom: 12, backgroundColor: '#fff', borderRadius: 99, paddingHorizontal: 14, paddingVertical: 7, elevation: 3 },
   chip: { borderWidth: 1.5, borderColor: C.line, borderRadius: 99, paddingHorizontal: 11, paddingVertical: 5, backgroundColor: C.card },
   head: { paddingHorizontal: 16, paddingTop: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   bal: { fontSize: 18, fontWeight: '800', color: C.green },

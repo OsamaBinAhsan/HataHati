@@ -3,7 +3,7 @@
     "name": "HataHati",
     "slug": "hatahati",
     "scheme": "hatahati",
-    "version": "0.4.1",
+    "version": "0.5.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "splash": {
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.hatahati.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "backgroundColor": "#0f1f3d",
         "foregroundImage": "./assets/android-icon-foreground.png",

@@ -18,6 +18,7 @@ import { ingestStepWindow } from './steps.js';
 import { deleteAccount } from './ops.js';
 import { googleIdKeys, signInWithGoogle, verifyGoogleIdToken, type GoogleIdKeys } from './google.js';
 import { purchaseVoucher, redeemVoucher } from './vouchers.js';
+import { claimQuest, leagueWeek, questsToday } from './quests.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -267,6 +268,15 @@ export function buildServer(db: Db, secrets: Secrets, sms: SmsSender, opts: { go
       await db.tx((q) => applyReferral(q, s.userId, referral_code));
       return { status: 'SUCCESS' };
     });
+
+    // ---- quests and league
+    a.get('/v1/quests', async (req) => ({ quests: await questsToday(db, (await activeWalker(req)).userId) }));
+    a.post('/v1/quests/:id/claim', async (req) => {
+      const s = await activeWalker(req);
+      const { id } = z.object({ id: z.string().max(40) }).parse(req.params);
+      return claimQuest(db, s.userId, id);
+    });
+    a.get('/v1/league', async (req) => leagueWeek(db, (await activeWalker(req)).userId));
 
     // ---- marketplace
     a.get('/v1/offers', async (req) => {

@@ -9,20 +9,24 @@ import { api, cacheGet, cacheSet, loadTokens, warmUp, setSignedOutHandler, Walle
 import { initAds } from './src/ads';
 import { ErrorBoundary } from './src/crash';
 import { LangProvider, useT } from './src/i18n';
+import * as SecureStore from 'expo-secure-store';
+import { Intro } from './src/screens/Intro';
 import { Login } from './src/screens/Login';
 import { Me } from './src/screens/Me';
 import { Move } from './src/screens/Move';
+import { LeagueScreen } from './src/screens/League';
 import { Rewards } from './src/screens/Rewards';
 import { Walk } from './src/screens/Walk';
 import { ThemeProvider, useTheme } from './src/theme';
 
-type Tab = 'walk' | 'move' | 'rewards' | 'me';
+type Tab = 'walk' | 'move' | 'rewards' | 'league' | 'me';
 
 function Shell() {
   const { t } = useT();
   const { C, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [fontsOk, fontErr] = useFonts({ BricolageGrotesque_800ExtraBold, HindSiliguri_500Medium, HindSiliguri_700Bold });
+  const [intro, setIntro] = useState(false);
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [tab, setTab] = useState<Tab>('walk');
@@ -31,6 +35,7 @@ function Shell() {
   useEffect(() => {
     warmUp();
     setSignedOutHandler(() => { setSignedIn(false); setWallet(null); });
+    SecureStore.getItemAsync('intro.seen').then((v) => setIntro(!v)).catch(() => {});
     loadTokens().then((ok) => { setSignedIn(ok); setReady(true); });
     initAds().catch(() => {});
   }, []);
@@ -45,12 +50,14 @@ function Shell() {
   }, [signedIn, refresh]);
 
   if (!ready || (!fontsOk && !fontErr)) return <View style={s.center}><ActivityIndicator color="#FFB300" size="large" /></View>;
+  if (!signedIn && intro) return <Intro onDone={() => { setIntro(false); SecureStore.setItemAsync('intro.seen', '1').catch(() => {}); }} />;
   if (!signedIn) return <Login onDone={() => setSignedIn(true)} />;
 
   const tabs: { id: Tab; label: string; icon: string }[] = [
     { id: 'walk', label: t('tabWalk'), icon: '👣' },
     { id: 'move', label: t('tabMove'), icon: '💪' },
-    { id: 'rewards', label: t('tabRewards'), icon: '🎟️' },
+    { id: 'rewards', label: t('tabCafes'), icon: '🎟️' },
+    { id: 'league', label: t('tabLeague'), icon: '🏆' },
     { id: 'me', label: t('tabMe'), icon: '🙂' },
   ];
   return (
@@ -62,6 +69,7 @@ function Shell() {
           <Walk wallet={wallet} refresh={refresh} />
         </View>
         {tab === 'move' ? <Move /> : null}
+        {tab === 'league' ? <LeagueScreen refresh={refresh} /> : null}
         {tab === 'rewards' ? <Rewards wallet={wallet} refresh={refresh} /> : null}
         {tab === 'me' ? <Me wallet={wallet} refresh={refresh} onSignedOut={() => { setSignedIn(false); setWallet(null); setTab('walk'); }} /> : null}
       </View>

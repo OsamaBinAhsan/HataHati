@@ -42,3 +42,12 @@ export function summarise(fixes: Fix[], from: number, to: number): { distanceM: 
   const activity = kmhAvg > 20 ? 'IN_VEHICLE' : kmhAvg > 9 ? 'RUNNING' : dist < 5 ? 'STILL' : 'WALKING';
   return { distanceM: Math.round(dist), activity };
 }
+
+/** The phone's last known position, or null. Never prompts unless `ask` is true. */
+export async function currentPlace(ask = false): Promise<{ lat: number; lng: number } | null> {
+  try {
+    if (!(await locationAllowed(ask))) return null;
+    const p = (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+    return p ? { lat: p.coords.latitude, lng: p.coords.longitude } : null;
+  } catch { return null; }
+}
