@@ -1,22 +1,31 @@
 import * as SecureStore from 'expo-secure-store';
-import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, FlatList, Modal, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState, useMemo} from 'react';
+import * as Location from 'expo-location';
+import { Alert, FlatList, Modal, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, ApiError, cacheGet, cacheSet, Offer, Voucher, Wallet } from '../api';
 import { Button, Card, H1, Muted } from '../components/ui';
+import { haversineM, locationAllowed } from '../geo';
 import { useT } from '../i18n';
-import { C } from '../theme';
+import { useTheme } from '../theme';
+import type { Pal } from '../theme';
 
 const KEY = 'voucher';
 
 export function Rewards({ wallet, refresh }: { wallet: Wallet | null; refresh: () => void }) {
+  const { C } = useTheme();
+  const s = useMemo(() => mk(C), [C]);
   const { t } = useT();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(false);
   const [buying, setBuying] = useState<string | null>(null);
   const [voucher, setVoucher] = useState<Voucher | null>(null);
   const [shown, setShown] = useState(false);
+  const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
+  const [lim, setLim] = useState<number | null>(null);
+  const [locAsk, setLocAsk] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -34,6 +43,23 @@ export function Rewards({ wallet, refresh }: { wallet: Wallet | null; refresh: (
   }, [load]);
 
   const balance = Number(wallet?.kamai_balance ?? 0);
+
+  const locate = async (ask: boolean) => {
+    try {
+      if (!(await locationAllowed(ask))) { setLocAsk(true); return; }
+      const p = await Location.getLastKnownPositionAsync() ?? await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setMe({ lat: p.coords.latitude, lng: p.coords.longitude }); setLocAsk(false);
+    } catch { setLocAsk(true); }
+  };
+  useEffect(() => { locate(false); }, []);
+
+  // About 80 m a minute, and streets are never a straight line, so add a third.
+  const mins = (o: Offer) => (me && o.lat != null && o.lng != null
+    ? Math.max(1, Math.ceil((haversineM({ ...me, t: 0 }, { lat: o.lat, lng: o.lng, t: 0 }) * 1.3) / 80)) : null);
+  const shownOffers = offers
+    .map((o) => ({ o, m: mins(o) }))
+    .filter(({ m }) => lim === null || m === null || m <= lim)
+    .sort((a, b) => (a.m ?? 9999) - (b.m ?? 9999));
 
   const buy = (o: Offer) => {
     const cost = Number(o.cost_kamai);
@@ -64,16 +90,32 @@ export function Rewards({ wallet, refresh }: { wallet: Wallet | null; refresh: (
         <Text style={s.bal}>{balance.toFixed(2)} {t('kamai')}</Text>
       </View>
       <FlatList
-        data={offers}
-        keyExtractor={(o) => o.offer_id}
+        data={shownOffers}
+        keyExtractor={({ o }) => o.offer_id}
         contentContainerStyle={{ padding: 16, gap: 12 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => { load(); refresh(); }} />}
-        ListEmptyComponent={loading ? undefined : <Muted style={{ textAlign: 'center', marginTop: 40 }}>{t('offersEmpty')}</Muted>}
-        ListHeaderComponent={voucher && !shown ? <Button label={`${t('yourVoucher')}: ${voucher.title}`} kind="dark" onPress={() => setShown(true)} style={{ marginBottom: 8 }} /> : undefined}
-        renderItem={({ item }) => (
+        ListEmptyComponent={loading ? undefined : <Muted style={{ textAlign: 'center', marginTop: 40 }}>{offers.length && lim !== null ? t('nearNone') : t('offersEmpty')}</Muted>}
+        ListHeaderComponent={<View style={{ gap: 10 }}>
+          {voucher && !shown ? <Button label={`${t('yourVoucher')}: ${voucher.title}`} kind="dark" onPress={() => setShown(true)} /> : null}
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <RingGraphic lim={lim} />
+            <View style={{ flex: 1, gap: 8 }}>
+              <Text style={s.title}>{t('nearby')}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {([5, 10, 15, 20, null] as (number | null)[]).map((n) => (
+                  <Pressable key={String(n)} accessibilityRole="button" accessibilityState={{ selected: lim === n }} onPress={() => setLim(n)} style={[s.chip, lim === n && { backgroundColor: C.btnDark, borderColor: C.btnDark }]}>
+                    <Text style={{ color: lim === n ? '#fff' : C.text, fontWeight: '700', fontSize: 12.5 }}>{n === null ? t('nearAll') : `${n} ${t('mn')}`}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              {locAsk ? <Pressable onPress={() => locate(true)}><Text style={{ color: C.green, fontWeight: '700', fontSize: 13 }}>{t('nearLoc')} {t('nearAllow')}</Text></Pressable> : null}
+            </View>
+          </Card>
+        </View>}
+        renderItem={({ item: { o: item, m } }) => (
           <Card>
             <Text style={s.title}>{item.title}</Text>
-            <Muted>{item.business_name} · {item.address_text}</Muted>
+            <Muted>{item.business_name} · {item.address_text}{m !== null ? ` · ${t('walkMin', { n: m })}` : ''}</Muted>
             <View style={s.foot}>
               <Text style={s.cost}>{Number(item.cost_kamai).toFixed(2)} {t('kamai')}</Text>
               <Button label={t('getVoucher')} onPress={() => buy(item)} busy={buying === item.offer_id} disabled={balance < Number(item.cost_kamai)} style={{ minHeight: 44, paddingVertical: 6 }} />
@@ -86,7 +128,23 @@ export function Rewards({ wallet, refresh }: { wallet: Wallet | null; refresh: (
   );
 }
 
+/** Rings for 5, 10, 15 and 20 minutes of walking; the chosen one fills in. */
+function RingGraphic({ lim }: { lim: number | null }) {
+  const { C } = useTheme();
+  return (
+    <Svg width={78} height={78} viewBox="0 0 78 78">
+      {[5, 10, 15, 20].map((n, k) => {
+        const on = lim === null || n <= lim;
+        return <Circle key={n} cx={39} cy={39} r={9 + k * 9.5} fill={on && lim === n ? C.green : 'none'} fillOpacity={0.18} stroke={on ? C.green : C.line} strokeWidth={on ? 2.5 : 1.5} />;
+      })}
+      <Circle cx={39} cy={39} r={4} fill={C.pink} />
+    </Svg>
+  );
+}
+
 function VoucherModal({ voucher, visible, onClose }: { voucher: Voucher | null; visible: boolean; onClose: () => void }) {
+  const { C } = useTheme();
+  const s = useMemo(() => mk(C), [C]);
   const { t } = useT();
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -117,16 +175,17 @@ function VoucherModal({ voucher, visible, onClose }: { voucher: Voucher | null; 
   );
 }
 
-const s = StyleSheet.create({
+const mk = (C: Pal) => StyleSheet.create({
+  chip: { borderWidth: 1.5, borderColor: C.line, borderRadius: 99, paddingHorizontal: 11, paddingVertical: 5, backgroundColor: C.card },
   head: { paddingHorizontal: 16, paddingTop: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   bal: { fontSize: 18, fontWeight: '800', color: C.green },
-  title: { fontSize: 18, fontWeight: '800', color: C.ink, marginBottom: 2 },
+  title: { fontSize: 18, fontWeight: '800', color: C.text, marginBottom: 2 },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
-  cost: { fontSize: 18, fontWeight: '800', color: C.ink },
+  cost: { fontSize: 18, fontWeight: '800', color: C.text },
   scrim: { flex: 1, backgroundColor: 'rgba(15,31,61,0.6)', justifyContent: 'center', padding: 20 },
   ticket: { alignItems: 'center', padding: 22, gap: 8 },
-  tTitle: { fontSize: 22, fontWeight: '800', color: C.ink, textAlign: 'center' },
+  tTitle: { fontSize: 22, fontWeight: '800', color: C.text, textAlign: 'center' },
   qr: { padding: 14, backgroundColor: '#fff', borderRadius: 12, marginVertical: 10 },
-  code: { fontSize: 38, fontWeight: '900', letterSpacing: 8, color: C.ink },
+  code: { fontSize: 38, fontWeight: '900', letterSpacing: 8, color: C.text },
   timer: { fontSize: 18, fontWeight: '700', color: C.green },
 });

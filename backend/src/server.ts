@@ -208,7 +208,22 @@ export function buildServer(db: Db, secrets: Secrets, sms: SmsSender, opts: { go
         [s.userId],
       );
       const g = await growthSummary(db, s.userId);
+      const life = await db.query<{ steps: number; kamai: string; walks: number; best_day: number; vouchers: number }>(
+        `SELECT (SELECT COALESCE(SUM(validated_steps), 0)::int FROM step_windows WHERE user_id = $1 AND valid) AS steps,
+                (SELECT COALESCE(SUM(kamai_minted + bonus_kamai), 0)::text FROM walk_sessions WHERE user_id = $1 AND status = 'ENDED') AS kamai,
+                (SELECT COUNT(*)::int FROM walk_sessions WHERE user_id = $1 AND status = 'ENDED') AS walks,
+                (SELECT COALESCE(MAX(d), 0)::int FROM (SELECT SUM(validated_steps) AS d FROM step_windows WHERE user_id = $1 AND valid
+                   GROUP BY (start_ts AT TIME ZONE '${RULES.timezone}')::date) x) AS best_day,
+                (SELECT COUNT(*)::int FROM vouchers WHERE user_id = $1) AS vouchers`,
+        [s.userId],
+      );
+      const L = life.rows[0];
       return {
+        lifetime_steps: Number(L.steps),
+        lifetime_kamai: L.kamai,
+        walks_total: Number(L.walks),
+        best_day_steps: Number(L.best_day),
+        vouchers_total: Number(L.vouchers),
         kamai_balance: bal.rows[0].balance,
         steps_today: Number(today.rows[0].used),
         daily_step_cap: g.tier.dailyStepCap,
@@ -257,7 +272,7 @@ export function buildServer(db: Db, secrets: Secrets, sms: SmsSender, opts: { go
     a.get('/v1/offers', async (req) => {
       walker(req);
       const r = await db.query(
-        `SELECT o.offer_id, o.title, o.cost_kamai, m.business_name, m.address_text
+        `SELECT o.offer_id, o.title, o.cost_kamai, m.business_name, m.address_text, m.lat, m.lng
            FROM offers o JOIN merchants m USING (merchant_id) WHERE o.active ORDER BY o.cost_kamai, o.title`,
       );
       return { offers: r.rows };

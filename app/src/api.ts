@@ -136,6 +136,7 @@ export function currentUserId(): string | null {
 export type Wallet = {
   kamai_balance: string; steps_today: number; daily_step_cap: number; plus: boolean; streak_days: number;
   streak_done_today: boolean; referral_code: string; referrals_rewarded: number; session_active: boolean;
+  lifetime_steps?: number; lifetime_kamai?: string; walks_total?: number; best_day_steps?: number; vouchers_total?: number;
 };
-export type Offer = { offer_id: string; title: string; cost_kamai: string; business_name: string; address_text: string };
+export type Offer = { offer_id: string; title: string; cost_kamai: string; business_name: string; address_text: string; lat?: number | null; lng?: number | null };
 export type Voucher = { voucher_id: string; qr_payload: string; short_code: string; expires_at: string; remaining_balance: string; title: string; business: string };

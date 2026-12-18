@@ -12,7 +12,7 @@ const db = pgDb(url);
 await migrate(db);
 await db.tx(async (q) => {
   const m = await q.query<{ merchant_id: string }>(
-    `INSERT INTO merchants(business_name, address_text) VALUES ('Campus Brew Cafe', 'Block C, Bashundhara R/A') RETURNING merchant_id`,
+    `INSERT INTO merchants(business_name, address_text, lat, lng) VALUES ('Campus Brew Cafe', 'Block C, Bashundhara R/A', 23.8165, 90.4262) RETURNING merchant_id`,
   );
   const merchantId = m.rows[0].merchant_id;
   await createOwnedAccount(q, 'MERCHANT_REDEEMED', merchantId);

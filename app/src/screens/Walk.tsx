@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo} from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,7 +9,8 @@ import { MapView } from '../components/MapView';
 import { KAMAI_PER_1000_STEPS } from '../config';
 import { openHealthSettings } from '../health';
 import { useT } from '../i18n';
-import { C } from '../theme';
+import { useTheme } from '../theme';
+import type { Pal } from '../theme';
 import { useWalk } from '../useWalk';
 
 const mmss = (ms: number) => {
@@ -21,6 +22,8 @@ const mmss = (ms: number) => {
 function KeepAwake() { useKeepAwake(); return null; }
 
 export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () => void }) {
+  const { C } = useTheme();
+  const s = useMemo(() => mk(C), [C]);
   const { t } = useT();
   const w = useWalk(refresh);
   const [now, setNow] = useState(Date.now());
@@ -103,19 +106,19 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
   );
 }
 
-const s = StyleSheet.create({
+const mk = (C: Pal) => StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 12 },
   topCard: { padding: 14, marginTop: 8, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, elevation: 4 },
   row: { flexDirection: 'row', gap: 8 },
-  notice: { marginTop: 8, backgroundColor: '#fff4d6', padding: 10 },
-  noticeText: { color: C.ink, fontSize: 13 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: 20, backgroundColor: 'rgba(243,246,245,0.96)', borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  notice: { marginTop: 8, backgroundColor: C.soft, padding: 10 },
+  noticeText: { color: C.text, fontSize: 13 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: 20, backgroundColor: C.paper + 'F5', borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   errCard: { marginBottom: 10, borderColor: C.red, padding: 12 },
   errText: { color: C.red, fontSize: 14 },
   scrim: { flex: 1, backgroundColor: 'rgba(15,31,61,0.6)', justifyContent: 'center', padding: 24 },
   sheet: { alignItems: 'center', padding: 24 },
-  sheetTitle: { fontSize: 18, fontWeight: '800', color: C.ink },
+  sheetTitle: { fontSize: 18, fontWeight: '800', color: C.text },
   big: { fontSize: 56, fontWeight: '900', color: C.green, marginVertical: 6 },
   bonus: { color: C.greenDark, fontWeight: '700', marginTop: 8 },
-  balance: { marginTop: 10, fontSize: 16, color: C.ink, fontWeight: '700' },
+  balance: { marginTop: 10, fontSize: 16, color: C.text, fontWeight: '700' },
 });

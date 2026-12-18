@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useMemo} from 'react';
 import { Text, View } from 'react-native';
 import { readSteps } from '../health';
 import { useT } from '../i18n';
 import { mark, prepare, stepsSince, type Marker } from '../stepSource';
 import { readCounter, sensorAvailable } from '../../modules/step-sensor';
-import { C } from '../theme';
+import { useTheme } from '../theme';
+import type { Pal } from '../theme';
 import { Button, Card, Muted } from './ui';
 
 /**
@@ -12,6 +13,7 @@ import { Button, Card, Muted } from './ui';
  * numbers to what they actually walked. Shows both sources so a faulty one is easy to spot.
  */
 export function StepCheck() {
+  const { C } = useTheme();
   const { lang } = useT();
   const bn = lang === 'bn';
   const [running, setRunning] = useState(false);
@@ -50,15 +52,15 @@ export function StepCheck() {
 
   return (
     <Card style={{ gap: 10 }}>
-      <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{bn ? 'স্টেপ পরীক্ষা' : 'Step check'}</Text>
+      <Text style={{ fontSize: 18, fontWeight: '800', color: C.text }}>{bn ? 'স্টেপ পরীক্ষা' : 'Step check'}</Text>
       <Muted>
         {bn ? 'শুরু চাপুন, ২০টি পা ফেলুন, তারপর নিচের সংখ্যা মিলিয়ে দেখুন।' : 'Press start, take 20 steps, then compare the numbers below with what you walked.'}
       </Muted>
       {running ? (
         <View style={{ gap: 4 }}>
-          <Text style={{ fontSize: 28, fontWeight: '800', color: C.ink }}>{sensor === null ? '–' : sensor}</Text>
+          <Text style={{ fontSize: 28, fontWeight: '800', color: C.text }}>{sensor === null ? '–' : sensor}</Text>
           <Muted>{bn ? 'ফোনের সেন্সর' : 'Phone sensor'}</Muted>
-          <Text style={{ fontSize: 28, fontWeight: '800', color: C.ink }}>{health === null ? '–' : health}</Text>
+          <Text style={{ fontSize: 28, fontWeight: '800', color: C.text }}>{health === null ? '–' : health}</Text>
           <Muted>Health Connect {bn ? '(কিছুটা দেরিতে আসতে পারে)' : '(can lag behind)'}</Muted>
           <Muted>{info}</Muted>
         </View>
