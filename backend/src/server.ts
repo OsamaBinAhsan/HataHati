@@ -223,6 +223,23 @@ export function buildServer(db: Db, secrets: Secrets, sms: SmsSender, opts: { go
       };
     });
 
+    // Past walks and vouchers, newest first.
+    a.get('/v1/history', async (req) => {
+      const s = walker(req);
+      const walks = await db.query(
+        `SELECT session_id, started_at, ended_at, steps, (kamai_minted + bonus_kamai)::text AS kamai
+           FROM walk_sessions WHERE user_id = $1 AND status = 'ENDED' ORDER BY started_at DESC LIMIT 30`,
+        [s.userId],
+      );
+      const vouchers = await db.query(
+        `SELECT v.voucher_id, v.status, v.cost_kamai::text AS cost_kamai, v.created_at, v.expires_at, o.title, m.business_name
+           FROM vouchers v JOIN offers o ON o.offer_id = v.offer_id JOIN merchants m ON m.merchant_id = v.merchant_id
+          WHERE v.user_id = $1 ORDER BY v.created_at DESC LIMIT 20`,
+        [s.userId],
+      );
+      return { walks: walks.rows, vouchers: vouchers.rows };
+    });
+
     a.delete('/v1/me', async (req) => {
       const s = walker(req);
       await deleteAccount(db, s.userId);

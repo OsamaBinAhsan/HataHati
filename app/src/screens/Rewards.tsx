@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, Modal, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { api, ApiError, Offer, Voucher, Wallet } from '../api';
+import { api, ApiError, cacheGet, cacheSet, Offer, Voucher, Wallet } from '../api';
 import { Button, Card, H1, Muted } from '../components/ui';
 import { useT } from '../i18n';
 import { C } from '../theme';
@@ -20,10 +20,11 @@ export function Rewards({ wallet, refresh }: { wallet: Wallet | null; refresh: (
 
   const load = useCallback(async () => {
     setLoading(true);
-    try { setOffers((await api<{ offers: Offer[] }>('GET', '/v1/offers')).offers); } catch { /* shown as empty list */ } finally { setLoading(false); }
+    try { const o = (await api<{ offers: Offer[] }>('GET', '/v1/offers')).offers; setOffers(o); cacheSet('offers', o); } catch { /* shown as empty list */ } finally { setLoading(false); }
   }, []);
 
   useEffect(() => {
+    cacheGet<Offer[]>('offers').then((o) => o && setOffers((cur) => (cur.length ? cur : o)));
     load();
     SecureStore.getItemAsync(KEY).then((raw) => {
       if (!raw) return;

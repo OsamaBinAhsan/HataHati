@@ -4,6 +4,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Wallet } from '../api';
 import { Button, Card, Muted, Stat } from '../components/ui';
+import { Ring } from '../components/Ring';
 import { MapView } from '../components/MapView';
 import { KAMAI_PER_1000_STEPS } from '../config';
 import { openHealthSettings } from '../health';
@@ -53,7 +54,8 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
               <Stat value={w.startedAt ? mmss(now - w.startedAt) : '0:00'} label={t('walking')} />
             </View>
           ) : (
-            <View style={s.row}>
+            <View style={[s.row, { alignItems: 'center' }]}>
+              <Ring value={wallet?.steps_today ?? 0} max={wallet?.daily_step_cap ?? 10000} />
               <Stat value={Number(wallet?.kamai_balance ?? 0).toFixed(2)} label={t('kamai')} />
               <Stat value={`${wallet?.steps_today ?? 0}`} label={`${t('steps')} · ${t('today')}`} />
               <Stat value={`${wallet?.streak_days ?? 0}`} label={`${t('streak')} (${t('days')})`} />

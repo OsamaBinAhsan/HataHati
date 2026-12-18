@@ -3,6 +3,8 @@ import { Alert, Linking, ScrollView, Share, StyleSheet, Text, TextInput, View } 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, ApiError, signOut, Wallet } from '../api';
 import { Button, Card, H1, Muted, Stat } from '../components/ui';
+import { History } from '../components/History';
+import { StepCheck } from '../components/StepCheck';
 import { API_URL } from '../config';
 import { useT } from '../i18n';
 import { C } from '../theme';
@@ -63,6 +65,10 @@ export function Me({ wallet, refresh, onSignedOut }: { wallet: Wallet | null; re
           <TextInput value={code} onChangeText={setCode} autoCapitalize="characters" maxLength={20} style={s.input} placeholder={t('inviteCode')} />
           <Button label={t('apply')} kind="dark" onPress={apply} busy={busy} disabled={code.trim().length < 4} />
         </Card>
+
+        <History reloadKey={wallet?.kamai_balance} />
+
+        <StepCheck />
 
         <Card style={{ gap: 6 }}>
           <Button label={`${t('language')}: ${lang === 'en' ? 'English → বাংলা' : 'বাংলা → English'}`} kind="ghost" onPress={() => setLang(lang === 'en' ? 'bn' : 'en')} />

@@ -6,13 +6,13 @@ import { api, ApiError, currentUserId } from './api';
 import { showRewardedAd, withAdRetry } from './ads';
 import { LIVE_EVERY_MS, SYNC_EVERY_MS } from './config';
 import { Fix, locationAllowed, summarise } from './geo';
-import { healthState, readSteps } from './health';
+import { mark, prepare, stepsSince, type Marker } from './stepSource';
 
 export type Phase = 'idle' | 'starting' | 'active' | 'ending';
 export type Summary = { steps: number; credited: string; bonus: string; streak: number; balance: string; minutes: number };
 export type WalkError = 'health_unavailable' | 'health_update' | 'health_denied' | 'ad_incomplete' | 'ad_unavailable' | 'offline' | 'other';
 
-const LAST_END = 'walk.lastEnd';
+const MARKS = 'walk.marks';
 const classify = (e: unknown): WalkError => {
   if (e instanceof ApiError) {
     if (e.code === 'ERR_OFFLINE') return 'offline';
@@ -35,7 +35,7 @@ export function useWalk(onWalletChange: () => void) {
   const [summary, setSummary] = useState<Summary | null>(null);
 
   const fixes = useRef<Fix[]>([]);
-  const lastEnd = useRef<number>(0);
+  const marks = useRef<{ start: Marker; last: Marker } | null>(null);
   const session = useRef<{ id: string; startedAt: number } | null>(null);
   const watcher = useRef<Location.LocationSubscription | null>(null);
   const busy = useRef(false);
@@ -63,8 +63,9 @@ export function useWalk(onWalletChange: () => void) {
   const liveTick = useCallback(async () => {
     if (!session.current) return;
     try {
-      const w = await readSteps(new Date(session.current.startedAt), new Date());
-      setSteps(w.steps);
+      if (!marks.current) return;
+      const w = await stepsSince(marks.current.start);
+      if (w) setSteps(w.steps);
     } catch {
       /* Health Connect can be briefly unavailable; the next tick will catch up. */
     }
@@ -76,11 +77,18 @@ export function useWalk(onWalletChange: () => void) {
     if (!s || busy.current) return true;
     busy.current = true;
     try {
-      const from = Math.max(lastEnd.current, s.startedAt);
-      const to = Date.now() - 2000;
-      if (to - from < 5000) return true;
-      const w = await readSteps(new Date(from), new Date(to));
-      if (w.steps === 0) return true;
+      const m = marks.current;
+      if (!m) return true;
+      const from = Math.max(m.last.at, s.startedAt);
+      if (Date.now() - from < 5000) return true;
+      const w = await stepsSince(m.last, Date.now() - 2000);
+      if (!w) return false;
+      const to = w.next.at;
+      if (w.steps === 0) {
+        marks.current = { ...m, last: w.next };
+        await SecureStore.setItemAsync(MARKS, JSON.stringify(marks.current));
+        return true;
+      }
       const geo = summarise(fixes.current, from, to);
       try {
         const r = await api('POST', '/v1/steps/ingest', {
@@ -97,8 +105,8 @@ export function useWalk(onWalletChange: () => void) {
       } catch (e) {
         if (!(e instanceof ApiError && e.code === 'ERR_WINDOW_OVERLAP')) throw e;
       }
-      lastEnd.current = to;
-      await SecureStore.setItemAsync(LAST_END, String(to));
+      marks.current = { ...m, last: w.next };
+      await SecureStore.setItemAsync(MARKS, JSON.stringify(marks.current));
       return true;
     } catch {
       return false;
@@ -116,9 +124,16 @@ export function useWalk(onWalletChange: () => void) {
         return;
       }
       const started = new Date(s.started_at).getTime();
-      const saved = Number(await SecureStore.getItemAsync(LAST_END));
       session.current = { id: s.session_id, startedAt: started };
-      lastEnd.current = saved > started ? saved : started;
+      try {
+        const saved = JSON.parse((await SecureStore.getItemAsync(MARKS)) ?? 'null');
+        marks.current = saved?.start && saved?.last ? saved : null;
+      } catch { marks.current = null; }
+      if (!marks.current) {
+        // No saved position (app data was cleared): count from now rather than losing the walk.
+        const src = (await prepare(false)).source;
+        if (src) { const m0 = await mark(src); marks.current = { start: m0, last: m0 }; }
+      }
       setStartedAt(started);
       setSteps(s.steps ?? 0);
       setPending(Number(s.kamai_pending ?? 0).toFixed(2));
@@ -162,9 +177,9 @@ export function useWalk(onWalletChange: () => void) {
     if (!userId) return;
     setPhase('starting');
     try {
-      const h = await healthState(true);
-      if (h !== 'ready') {
-        setError(h === 'unavailable' ? 'health_unavailable' : h === 'update' ? 'health_update' : 'health_denied');
+      const prep = await prepare(true);
+      if (prep.state !== 'ready' || !prep.source) {
+        setError(prep.state === 'unavailable' ? 'health_unavailable' : prep.state === 'update' ? 'health_update' : 'health_denied');
         setPhase('idle');
         return;
       }
@@ -173,8 +188,9 @@ export function useWalk(onWalletChange: () => void) {
       const r = await withAdRetry(() => api('POST', '/v1/session/start', { ad_token: token }));
       const started = new Date(r.started_at).getTime();
       session.current = { id: r.session_id, startedAt: started };
-      lastEnd.current = started;
-      await SecureStore.setItemAsync(LAST_END, String(started));
+      const m0 = await mark(prep.source);
+      marks.current = { start: m0, last: m0 };
+      await SecureStore.setItemAsync(MARKS, JSON.stringify(marks.current));
       fixes.current = [];
       setTrail([]);
       setSteps(0);

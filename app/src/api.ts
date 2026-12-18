@@ -26,11 +26,36 @@ async function saveTokens(t: Tokens | null) {
 async function raw(method: string, path: string, body?: unknown, auth = true): Promise<Response> {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (auth && tokens) headers.authorization = `Bearer ${tokens.access}`;
-  try {
-    return await fetch(API_URL + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  } catch {
-    throw new ApiError(0, 'ERR_OFFLINE', 'offline');
+  // A free server that has been idle takes up to a minute to wake, so the first call gets a long timeout.
+  // Reads are retried once on a network failure, writes never are (a repeated write could be applied twice).
+  const attempts = method === 'GET' ? 2 : 1;
+  for (let i = 1; ; i++) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), warm ? 20_000 : 70_000);
+    try {
+      const res = await fetch(API_URL + path, { method, headers, signal: ctl.signal, body: body === undefined ? undefined : JSON.stringify(body) });
+      warm = true;
+      return res;
+    } catch {
+      if (i >= attempts) throw new ApiError(0, 'ERR_OFFLINE', 'offline');
+    } finally {
+      clearTimeout(timer);
+    }
   }
+}
+
+let warm = false;
+/** Wakes the server while the app is still opening, so the first real request is not the slow one. */
+export function warmUp(): Promise<boolean> {
+  return fetch(API_URL + '/healthz').then((r) => { warm = r.ok; return r.ok; }).catch(() => false);
+}
+
+/** Last wallet and offers, so the screens show numbers instantly while fresh ones load. */
+export async function cacheGet<T>(key: string): Promise<T | null> {
+  try { const v = await SecureStore.getItemAsync(`cache.${key}`); return v ? (JSON.parse(v) as T) : null; } catch { return null; }
+}
+export function cacheSet(key: string, value: unknown) {
+  SecureStore.setItemAsync(`cache.${key}`, JSON.stringify(value)).catch(() => {});
 }
 
 let refreshing: Promise<boolean> | null = null;

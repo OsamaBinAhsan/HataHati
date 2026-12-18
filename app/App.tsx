@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api, loadTokens, setSignedOutHandler, Wallet } from './src/api';
+import { api, cacheGet, cacheSet, loadTokens, warmUp, setSignedOutHandler, Wallet } from './src/api';
 import { initAds } from './src/ads';
 import { ErrorBoundary } from './src/crash';
 import { LangProvider, useT } from './src/i18n';
@@ -23,15 +23,20 @@ function Shell() {
   const [wallet, setWallet] = useState<Wallet | null>(null);
 
   useEffect(() => {
+    warmUp();
     setSignedOutHandler(() => { setSignedIn(false); setWallet(null); });
     loadTokens().then((ok) => { setSignedIn(ok); setReady(true); });
     initAds().catch(() => {});
   }, []);
 
   const refresh = useCallback(async () => {
-    try { setWallet(await api<Wallet>('GET', '/v1/wallet')); } catch { /* keep the last numbers on screen */ }
+    try { const w = await api<Wallet>('GET', '/v1/wallet'); setWallet(w); cacheSet('wallet', w); } catch { /* keep the last numbers on screen */ }
   }, []);
-  useEffect(() => { if (signedIn) refresh(); }, [signedIn, refresh]);
+  useEffect(() => {
+    if (!signedIn) return;
+    cacheGet<Wallet>('wallet').then((w) => w && setWallet((cur) => cur ?? w));
+    refresh();
+  }, [signedIn, refresh]);
 
   if (!ready) return <View style={s.center}><ActivityIndicator color={C.yellow} size="large" /></View>;
   if (!signedIn) return <Login onDone={() => setSignedIn(true)} />;

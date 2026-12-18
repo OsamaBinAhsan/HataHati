@@ -68,6 +68,7 @@ describe('step ingestion and anti-cheat', () => {
     ['vehicle activity', { dominantActivity: 'IN_VEHICLE' as const, steps: 400 }, 'ERR_VEHICLE_ACTIVITY'],
     ['bicycle activity', { dominantActivity: 'ON_BICYCLE' as const, steps: 400 }, 'ERR_VEHICLE_ACTIVITY'],
     ['manual entry', { recordingMethod: 'MANUAL' as const, steps: 1000 }, 'ERR_MANUAL_ENTRY'],
+    ['unknown source with no GPS to back it up', { recordingMethod: 'UNKNOWN' as const, steps: 1000 }, 'ERR_MANUAL_ENTRY'],
     ['cadence over 200/min', { steps: 4000 }, 'ERR_CADENCE_EXCEEDED'],
     ['speed over 15 km/h', { steps: 1500, distanceM: 5000 }, 'ERR_SPEED_EXCEEDED'],
     ['shaking in place', { steps: 1500, distanceM: 20 }, 'ERR_STRIDE_TOO_SHORT'],
@@ -80,6 +81,12 @@ describe('step ingestion and anti-cheat', () => {
     // flagged windows are kept for telemetry
     const kept = await db.query('SELECT 1 FROM step_windows WHERE user_id = $1 AND NOT valid', [u]);
     expect(kept.rows.length).toBe(1);
+  });
+
+  it('accepts an unknown-source window when GPS distance backs it up', async () => {
+    const u = await makeUser(db);
+    const r = await ingest(u, { s: 0, e: 15, steps: 1500, distanceM: 1100, recordingMethod: 'UNKNOWN' as const });
+    expect(r.status).toBe('PROCESSED');
   });
 
   it('rejects overlapping windows so a replay cannot mint twice', async () => {

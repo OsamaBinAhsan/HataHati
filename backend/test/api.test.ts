@@ -121,4 +121,13 @@ describe('API end to end', () => {
     for (let i = 0; i < 4; i++) codes.push((await app.inject({ method: 'POST', url: '/v1/auth/otp-request', payload: { phone_number: phone } })).statusCode);
     expect(codes).toEqual([200, 200, 200, 429]);
   });
+
+  it('lists history for the signed-in walker only', async () => {
+    const t = await login('01733444555');
+    const h = await app.inject({ method: 'GET', url: '/v1/history', headers: { authorization: `Bearer ${t}` } });
+    expect(h.statusCode).toBe(200);
+    expect(h.json()).toEqual({ walks: [], vouchers: [] });
+    const anon = await app.inject({ method: 'GET', url: '/v1/history' });
+    expect(anon.statusCode).toBe(401);
+  });
 });

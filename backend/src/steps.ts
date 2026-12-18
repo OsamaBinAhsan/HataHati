@@ -38,7 +38,10 @@ export interface StepResult {
 
 /** Pure anti-cheat checks. Returns a flag reason, or null when the window looks like walking. */
 export function flagReason(i: Omit<StepWindowInput, 'userId' | 'startTs' | 'endTs'> & { minutes: number }): string | null {
-  if (i.recordingMethod === 'MANUAL' || i.recordingMethod === 'UNKNOWN') return 'ERR_MANUAL_ENTRY';
+  // Typed-in steps never count. An "unknown" source (common in Health Connect) counts only when GPS distance
+  // backs it up, so the stride check below can catch shaking and vehicles.
+  if (i.recordingMethod === 'MANUAL') return 'ERR_MANUAL_ENTRY';
+  if (i.recordingMethod === 'UNKNOWN' && i.distanceM == null) return 'ERR_MANUAL_ENTRY';
   if (i.dominantActivity === 'IN_VEHICLE' || i.dominantActivity === 'ON_BICYCLE') return 'ERR_VEHICLE_ACTIVITY';
   if (i.steps / i.minutes > RULES.maxCadenceSpm) return 'ERR_CADENCE_EXCEEDED';
   if (i.distanceM != null) {
