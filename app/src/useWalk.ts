@@ -33,6 +33,7 @@ export function useWalk(onWalletChange: () => void) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [source, setSource] = useState('');
 
   const fixes = useRef<Fix[]>([]);
   const marks = useRef<{ start: Marker; last: Marker } | null>(null);
@@ -65,7 +66,15 @@ export function useWalk(onWalletChange: () => void) {
     try {
       if (!marks.current) return;
       const w = await stepsSince(marks.current.start);
-      if (w) setSteps(w.steps);
+      if (w) {
+        // A sensor that answered late: now that it has a starting value, keep it so counting begins from there.
+        if (marks.current.start.counter === undefined && w.next.counter !== undefined) {
+          marks.current = { start: w.next, last: marks.current.last.counter === undefined ? w.next : marks.current.last };
+          SecureStore.setItemAsync(MARKS, JSON.stringify(marks.current)).catch(() => {});
+        }
+        setSteps(w.steps);
+        setSource(`${w.next.source}${w.next.counter !== undefined ? ` ${Math.round(w.next.counter)}` : ''}`);
+      }
     } catch {
       /* Health Connect can be briefly unavailable; the next tick will catch up. */
     }
@@ -241,5 +250,5 @@ export function useWalk(onWalletChange: () => void) {
     }
   }, [phase, sync, onWalletChange, resume]);
 
-  return { phase, startedAt, steps, pending, trail, error, errorMsg, notice, summary, start, end, clearSummary: () => setSummary(null), clearError: () => setError(null) };
+  return { phase, startedAt, steps, source, pending, trail, error, errorMsg, notice, summary, start, end, clearSummary: () => setSummary(null), clearError: () => setError(null) };
 }

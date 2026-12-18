@@ -1,4 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
+import { HindSiliguri_500Medium, HindSiliguri_700Bold } from '@expo-google-fonts/hind-siliguri';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +22,7 @@ function Shell() {
   const { t } = useT();
   const { C, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  const [fontsOk, fontErr] = useFonts({ BricolageGrotesque_800ExtraBold, HindSiliguri_500Medium, HindSiliguri_700Bold });
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [tab, setTab] = useState<Tab>('walk');
@@ -40,7 +44,7 @@ function Shell() {
     refresh();
   }, [signedIn, refresh]);
 
-  if (!ready) return <View style={s.center}><ActivityIndicator color="#FFB300" size="large" /></View>;
+  if (!ready || (!fontsOk && !fontErr)) return <View style={s.center}><ActivityIndicator color="#FFB300" size="large" /></View>;
   if (!signedIn) return <Login onDone={() => setSignedIn(true)} />;
 
   const tabs: { id: Tab; label: string; icon: string }[] = [
@@ -63,10 +67,9 @@ function Shell() {
       </View>
       <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 8), backgroundColor: C.card, borderTopColor: C.line }]}>
         {tabs.map((x) => (
-          <Pressable key={x.id} accessibilityRole="tab" accessibilityState={{ selected: tab === x.id }} onPress={() => { setTab(x.id); if (x.id !== 'walk') refresh(); }} style={s.tab}>
-            <Text style={{ fontSize: 22 }}>{x.icon}</Text>
-            <Text style={[s.tabText, { color: C.muted }, tab === x.id && { color: C.text, fontWeight: '800' }]}>{x.label}</Text>
-            {tab === x.id ? <View style={s.dot} /> : null}
+          <Pressable key={x.id} accessibilityRole="tab" accessibilityState={{ selected: tab === x.id }} onPress={() => { setTab(x.id); if (x.id !== 'walk') refresh(); }} style={[s.tab, tab === x.id && s.tabOn]}>
+            <Text style={{ fontSize: 21 }}>{x.icon}</Text>
+            <Text style={[s.tabText, { color: C.muted }, tab === x.id && { color: '#101B3B', fontWeight: '800' }]}>{x.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -90,7 +93,8 @@ const s = StyleSheet.create({
   center: { flex: 1, backgroundColor: '#101B3B', alignItems: 'center', justifyContent: 'center' },
   hidden: { opacity: 0 },
   bar: { flexDirection: 'row', borderTopWidth: 1, paddingTop: 6 },
-  tab: { flex: 1, alignItems: 'center', minHeight: 52, justifyContent: 'center' },
+  tab: { flex: 1, alignItems: 'center', minHeight: 52, justifyContent: 'center', borderRadius: 26, marginHorizontal: 2 },
+  tabOn: { backgroundColor: '#FFB300' },
   tabText: { fontSize: 12, marginTop: 2 },
   dot: { width: 20, height: 3, borderRadius: 2, backgroundColor: '#FFB300', marginTop: 3 },
 });

@@ -8,8 +8,11 @@ const ALine = Animated.createAnimatedComponent(Line);
 const ACircle = Animated.createAnimatedComponent(Circle);
 const ARect = Animated.createAnimatedComponent(Rect);
 
-// Bones as pairs of joint indexes, and which are drawn in the accent colour (the arms).
-const BONES: [number, number, number, boolean][] = [[2, 7, 9, false], [7, 8, 8, false], [2, 9, 9, false], [9, 10, 8, false], [1, 2, 12, false], [1, 3, 7, true], [3, 4, 7, true], [1, 5, 7, true], [5, 6, 7, true]];
+// Drawn back to front: [from joint, to joint, width, colour]. Joints: 0 head, 1 neck, 2 hip, 3-4 left elbow/hand,
+// 5-6 right elbow/hand, 7-8 left knee/foot, 9-10 right knee/foot.
+const SKIN = '#F0B089', SKIN_D = '#D99468', SHIRT = '#F2336D', SHIRT_D = '#C21F55', SHORTS = '#1B2A5E', SHORTS_D = '#131E47', HAIR = '#1B1B2F', SHOE = '#FFFFFF';
+const BACK: [number, number, number, string][] = [[9, 10, 11, SKIN_D], [2, 9, 15, SHORTS_D], [5, 6, 9, SKIN_D], [1, 5, 11, SHIRT_D]];
+const FRONT: [number, number, number, string][] = [[7, 8, 11, SKIN], [2, 7, 15, SHORTS], [1, 2, 23, SHIRT], [3, 4, 9, SKIN], [1, 3, 11, SHIRT]];
 
 /**
  * A stick figure that moves between the start and end pose of an exercise. With "Reduce effects" on, or when
@@ -32,16 +35,21 @@ export function Figure({ name, height = 140, still, tint }: { name: string; heig
   }, [moving, dur, t]);
   const at = useMemo(() => (i: number, k: 0 | 1) => t.interpolate({ inputRange: [0, 1], outputRange: [A[i][k], B[i][k]] }), [t, A, B]);
   const ink = tint ?? C.text;
-  const accent = C.pink;
   const bar = prop === 'bar';
   const db = prop === 'db';
   return (
     <Svg height={height} width={(height * 240) / 180} viewBox="0 0 240 180">
-      <Line x1={14} y1={164} x2={226} y2={164} stroke={ink} strokeOpacity={0.18} strokeWidth={3} strokeLinecap="round" />
-      {BONES.map(([i, j, w, ac], n) => (
-        <ALine key={n} x1={at(i, 0)} y1={at(i, 1)} x2={at(j, 0)} y2={at(j, 1)} stroke={ac ? accent : ink} strokeWidth={w} strokeLinecap="round" />
-      ))}
-      <ACircle cx={at(0, 0)} cy={at(0, 1)} r={12} fill={ink} />
+      <Line x1={14} y1={164} x2={226} y2={164} stroke={ink} strokeOpacity={0.14} strokeWidth={4} strokeLinecap="round" />
+      {BACK.map(([i, j, w, col], n) => <ALine key={`b${n}`} x1={at(i, 0)} y1={at(i, 1)} x2={at(j, 0)} y2={at(j, 1)} stroke={col} strokeWidth={w} strokeLinecap="round" />)}
+      <ACircle cx={at(6, 0)} cy={at(6, 1)} r={5.5} fill={SKIN_D} />
+      <ACircle cx={at(10, 0)} cy={at(10, 1)} r={7.5} fill="#E8E8F2" />
+      {FRONT.map(([i, j, w, col], n) => <ALine key={`f${n}`} x1={at(i, 0)} y1={at(i, 1)} x2={at(j, 0)} y2={at(j, 1)} stroke={col} strokeWidth={w} strokeLinecap="round" />)}
+      <ACircle cx={at(8, 0)} cy={at(8, 1)} r={7.5} fill={SHOE} />
+      <ACircle cx={at(4, 0)} cy={at(4, 1)} r={5.5} fill={SKIN} />
+      <ALine x1={at(1, 0)} y1={at(1, 1)} x2={at(0, 0)} y2={at(0, 1)} stroke={SKIN} strokeWidth={9} strokeLinecap="round" />
+      <ACircle cx={at(0, 0)} cy={at(0, 1)} r={14} fill={HAIR} />
+      <ACircle cx={Animated.add(at(0, 0), 2)} cy={Animated.add(at(0, 1), 3)} r={11.5} fill={SKIN} />
+      <ACircle cx={Animated.add(at(0, 0), 6)} cy={Animated.add(at(0, 1), 1)} r={1.6} fill={HAIR} />
       {bar ? (
         <>
           <ALine x1={Animated.subtract(at(4, 0), 34)} y1={at(4, 1)} x2={Animated.add(at(4, 0), 34)} y2={at(4, 1)} stroke={ink} strokeWidth={5} strokeLinecap="round" />

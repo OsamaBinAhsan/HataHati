@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
-import { R, useTheme } from '../theme';
+import { F, R, useTheme } from '../theme';
 
 export function Button({ label, sub, onPress, kind = 'primary', busy, disabled, style }: {
   label: string; sub?: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger' | 'dark'; busy?: boolean; disabled?: boolean; style?: ViewStyle;
@@ -53,8 +53,8 @@ const s = StyleSheet.create({
   btnText: { fontSize: 18, fontWeight: '800' },
   btnSub: { fontSize: 12, opacity: 0.8, marginTop: 1 },
   card: { borderRadius: R.card, padding: 16, borderWidth: 1 },
-  h1: { fontSize: 30, fontWeight: '800' },
+  h1: { fontSize: 32, fontFamily: F.display },
   muted: { fontSize: 14 },
-  statV: { fontSize: 26, fontWeight: '800' },
+  statV: { fontSize: 26, fontFamily: F.display },
   statL: { fontSize: 12, marginTop: 2 },
 });

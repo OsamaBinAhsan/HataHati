@@ -19,6 +19,7 @@ export const dark: Pal = {
   btnDark: '#2B3770', soft: '#1B2448', scrim: 'rgba(3,6,18,0.75)',
 };
 export const R = { card: 22, button: 16 };
+export const F = { display: 'BricolageGrotesque_800ExtraBold', bold: 'HindSiliguri_700Bold', body: 'HindSiliguri_500Medium' };
 
 type Ctx = { C: Pal; isDark: boolean; lite: boolean; setDark: (v: boolean) => void; setLite: (v: boolean) => void };
 const ThemeCtx = createContext<Ctx>({ C: light, isDark: false, lite: false, setDark: () => {}, setLite: () => {} });
