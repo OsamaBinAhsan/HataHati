@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Figure } from '../components/Figure';
 import { Button, Card, H1, Muted } from '../components/ui';
 import { EXS, MUSCLE, PROGRAMS } from '../data';
+import { Rise } from '../components/fx';
 import { useT } from '../i18n';
 import { F, useTheme } from '../theme';
 import type { Pal } from '../theme';
@@ -50,15 +51,15 @@ export function Move() {
             </Pressable>
           ))}
         </View>
-        {list.map(({ e, i }) => (
-          <Pressable key={e.key} accessibilityRole="button" onPress={() => setQueue([i])} style={s.row}>
+        {list.map(({ e, i }, n) => (
+          <Rise key={e.key} i={n}><Pressable accessibilityRole="button" onPress={() => setQueue([i])} style={s.row}>
             <View style={s.th2}><Figure name={e.key} height={54} still /></View>
             <View style={{ flex: 1 }}>
               <Text style={s.rowT}>{bn ? e.bn : e.en}</Text>
               <Muted>{MUSCLE[lang][e.muscle]}</Muted>
             </View>
             <View style={s.pill}><Text style={{ color: C.text, fontWeight: '700' }}>{e.mode === 'time' ? `${e.target} s` : `${e.target} ×`}</Text></View>
-          </Pressable>
+          </Pressable></Rise>
         ))}
       </ScrollView>
       {queue ? <Player queue={queue} onClose={() => setQueue(null)} /> : null}

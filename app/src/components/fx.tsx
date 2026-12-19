@@ -137,3 +137,27 @@ export function Breathe({ children, style }: { children: React.ReactNode; style?
 }
 
 const st = StyleSheet.create({ coin: { position: 'absolute', backgroundColor: '#FFB300', borderWidth: 2, borderColor: '#C98C00', alignItems: 'center', justifyContent: 'center' } });
+
+/** Slides up and fades in once when it first appears, later items a little after earlier ones. */
+export function Rise({ i = 0, children }: { i?: number; children: React.ReactNode }) {
+  const { lite } = useTheme();
+  const v = useRef(new Animated.Value(lite ? 1 : 0)).current;
+  useEffect(() => {
+    if (lite) return;
+    Animated.timing(v, { toValue: 1, duration: 420, delay: Math.min(i, 8) * 70, easing: Easing.out(Easing.back(1.2)), useNativeDriver: true }).start();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Animated.View style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] }}>{children}</Animated.View>;
+}
+
+/** A coin that spins slowly about its vertical axis. */
+export function Spin({ children }: { children: React.ReactNode }) {
+  const { lite } = useTheme();
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (lite) return;
+    const l = Animated.loop(Animated.sequence([Animated.delay(2500), Animated.timing(v, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }), Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true })]));
+    l.start();
+    return () => l.stop();
+  }, [lite, v]);
+  return <Animated.View style={{ transform: [{ perspective: 600 }, { rotateY: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>{children}</Animated.View>;
+}

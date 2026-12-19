@@ -13,7 +13,7 @@ export function Button({ label, sub, onPress, kind = 'primary', busy, disabled, 
       accessibilityRole="button"
       disabled={disabled || busy}
       onPress={onPress}
-      style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.85 : 1, borderWidth: kind === 'ghost' ? 1.5 : 0, borderColor: C.line }, style]}
+      style={({ pressed }) => [s.btn, { transform: [{ scale: pressed ? 0.96 : 1 }], backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.85 : 1, borderWidth: kind === 'ghost' ? 1.5 : 0, borderColor: C.line }, style]}
     >
       {busy ? <ActivityIndicator color={fg} /> : (
         <>

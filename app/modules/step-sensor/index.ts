@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import { PermissionsAndroid, Platform } from 'react-native';
 
-type Native = { isAvailable(): boolean; hasAccelerometer(): boolean; readCounter(): Promise<number>; startSoft(): boolean; softSteps(): number };
+type Native = { isAvailable(): boolean; hasAccelerometer(): boolean; readCounter(): Promise<number>; startSoft(): boolean; softSteps(): number; diag(): string };
 const native = Platform.OS === 'android' ? requireOptionalNativeModule<Native>('StepSensor') : null;
 
 export const moduleLoaded = (): boolean => native !== null;
@@ -33,3 +33,5 @@ export async function readCounter(): Promise<number | null> {
 /** Accelerometer pedometer: begins counting now; returns the running total since the app started it. */
 export function startSoft(): boolean { try { return native?.startSoft() ?? false; } catch { return false; } }
 export function softSteps(): number | null { try { return native ? native.softSteps() : null; } catch { return null; } }
+
+export function diag(): string { try { return native ? native.diag() : 'native module not loaded'; } catch (e) { return 'diag failed'; } }

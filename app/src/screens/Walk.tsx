@@ -4,7 +4,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { cacheGet, Offer, Wallet } from '../api';
-import { Breathe, Bar, Burst, CountUp, Pop, Sheen } from '../components/fx';
+import { Spin, Breathe, Bar, Burst, CountUp, Pop, Sheen } from '../components/fx';
 import { Button, Card, Muted } from '../components/ui';
 import { MapView } from '../components/MapView';
 import { Planet } from '../components/Planet';
@@ -88,7 +88,7 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
                   <Pressable accessibilityRole="button" onPress={() => setLang(bn ? 'en' : 'bn')} style={s.langBtn}><Text style={{ color: C.text, fontWeight: '800', fontSize: 13 }}>{bn ? 'EN' : 'বাংলা'}</Text></Pressable>
                 </View>
                 <View style={s.heroRow}>
-                  <View style={s.coin}><View style={s.coinIn}><Text style={s.coinT}>ক</Text></View></View>
+                  <Spin><View style={s.coin}><View style={s.coinIn}><Text style={s.coinT}>ক</Text></View></View></Spin>
                   <View>
                     <CountUp value={balance} decimals={2} style={s.bal} format={digits} />
                     <Text style={s.balL}>{t('kamai')}</Text>

@@ -6,7 +6,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, ApiError, cacheGet, cacheSet, Offer, Voucher, Wallet } from '../api';
 import { Button, Card, H1, Muted } from '../components/ui';
-import { Bar, Sheen } from '../components/fx';
+import { Bar, Rise, Sheen } from '../components/fx';
 import { currentPlace, haversineM } from '../geo';
 import { MapView } from '../components/MapView';
 import { useT } from '../i18n';
@@ -118,13 +118,14 @@ export function Rewards({ wallet, refresh }: { wallet: Wallet | null; refresh: (
             </View>
           </Card>
         </View>}
-        renderItem={({ item: { o: item, m } }) => {
+        renderItem={({ item: { o: item, m }, index }) => {
           const cost = Number(item.cost_kamai);
           const can = balance >= cost;
           const metres = m !== null ? m * 80 : null;
           const tint = Math.abs(item.title.length * 37) % 3;
           const body = isDark ? ['#2a1d4d', '#14304a', '#3a2a14'][tint] : ['#FFE3EB', '#D7F3EE', '#FFEFC2'][tint];
           return (
+            <Rise i={index}>
             <View style={[s.stub, { backgroundColor: body, opacity: can ? 1 : 0.92 }]}>
               <View style={{ flex: 1, padding: 14, gap: 6 }}>
                 <Text style={s.stubT}>{item.title}</Text>
@@ -143,6 +144,7 @@ export function Rewards({ wallet, refresh }: { wallet: Wallet | null; refresh: (
                 {can ? <Sheen every={2600} strength={0.4} /> : null}
               </Pressable>
             </View>
+            </Rise>
           );
         }}
       />

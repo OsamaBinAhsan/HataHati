@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { readSteps } from '../health';
 import { useT } from '../i18n';
 import { mark, prepare, stepsSince, type Marker } from '../stepSource';
-import { readCounter, sensorAvailable } from '../../modules/step-sensor';
+import { diag, moduleLoaded, readCounter, sensorAvailable, sensorPermission, softAvailable } from '../../modules/step-sensor';
 import { useTheme } from '../theme';
 import type { Pal } from '../theme';
 import { Button, Card, Muted } from './ui';
@@ -22,12 +22,14 @@ export function StepCheck() {
   const [info, setInfo] = useState<string>('');
   const m = useRef<{ sensor: Marker; health: Marker; soft: Marker } | null>(null);
   const [soft, setSoft] = useState<number | null>(null);
+  const [raw, setRaw] = useState('');
 
   const tick = async () => {
     if (!m.current) return;
     try { const d = await stepsSince(m.current.sensor); setSensor(d ? d.steps : null); } catch { setSensor(null); }
     try { const d = await stepsSince(m.current.health); setHealth(d ? d.steps : null); } catch { setHealth(null); }
     try { const d = await stepsSince(m.current.soft); setSoft(d ? d.steps : null); } catch { setSoft(null); }
+    setRaw(diag());
   };
 
   useEffect(() => {
@@ -42,7 +44,9 @@ export function StepCheck() {
     const hasSensor = sensorAvailable() && (await readCounter()) !== null;
     let method = '';
     try { method = (await readSteps(new Date(Date.now() - 3_600_000), new Date())).method; } catch { /* not readable */ }
+    const perm = await sensorPermission(false);
     setInfo(
+      `module: ${moduleLoaded() ? 'loaded' : 'MISSING'}, activity permission: ${perm ? 'on' : 'OFF'}, accelerometer: ${softAvailable() ? 'yes' : 'no'}\n` +
       `${bn ? 'ফোনের স্টেপ সেন্সর' : 'Phone step sensor'}: ${hasSensor ? (bn ? 'আছে' : 'found') : (bn ? 'নেই' : 'not found')}\n` +
       `${bn ? 'ব্যবহৃত উৎস' : 'Source used for walks'}: ${p.source ?? (bn ? 'কোনোটি নয়' : 'none')} (${p.why})\n` +
       `Health Connect: ${method ? method.toLowerCase() : (bn ? 'কোনো ডেটা নেই' : 'no recent data')}`,
@@ -67,6 +71,7 @@ export function StepCheck() {
           <Text style={{ fontSize: 28, fontWeight: '800', color: C.text }}>{health === null ? '–' : health}</Text>
           <Muted>Health Connect {bn ? '(কিছুটা দেরিতে আসতে পারে)' : '(can lag behind)'}</Muted>
           <Muted>{info}</Muted>
+          <Muted>{raw}</Muted>
         </View>
       ) : null}
       <Button label={running ? (bn ? 'বন্ধ করুন' : 'Stop') : (bn ? 'শুরু' : 'Start')} kind="dark" onPress={running ? () => setRunning(false) : start} />
