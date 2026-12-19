@@ -3,6 +3,7 @@ import { Animated, PanResponder, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import type { Wallet } from '../api';
 import { useT } from '../i18n';
+import { Bar } from './fx';
 import { useTheme } from '../theme';
 
 export const TIERS = [0, 50_000, 150_000, 400_000];
@@ -81,7 +82,7 @@ export function ProfileCard({ wallet }: { wallet: Wallet | null }) {
             <View style={s.stat}><Text style={s.sv}>{Number(wallet?.lifetime_kamai ?? 0).toFixed(1)}</Text><Text style={s.sl}>{t('pcKamai')}</Text></View>
             <View style={s.stat}><Text style={s.sv}>{wallet?.streak_days ?? 0}</Text><Text style={s.sl}>{t('pcStreak')}</Text></View>
           </View>
-          <View style={s.bar}><View style={[s.fill, { width: `${Math.round(frac * 100)}%` }]} /></View>
+          <Bar pct={frac * 100} color="#6ff2dc" track="rgba(0,0,0,0.3)" height={7} style={{ marginTop: 10 }} />
           <Text style={s.xp}>{nx ? t('pcNext', { n: num(nx - life), tier: t(`tier${ti + 1}` as 'tier0') }) : t('pcTop')}</Text>
         </View>
 

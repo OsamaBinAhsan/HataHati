@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect, Text as SText } from 'react-native-svg';
 import type { Wallet } from '../api';
+import { Sheen } from './fx';
 import { useT } from '../i18n';
 import { useTheme } from '../theme';
 
@@ -38,7 +39,8 @@ export function Badges({ wallet, workouts }: { wallet: Wallet | null; workouts: 
       <Text style={[s.h, { color: C.text }]}>{t('badges')} · {keys.filter((k) => got[k]).length}/{keys.length}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
         {keys.map((k) => (
-          <View key={k} style={[s.b, { backgroundColor: got[k] ? COL[k][0] : C.soft, opacity: got[k] ? 1 : 0.7 }]}>
+          <View key={k} style={[s.b, { backgroundColor: got[k] ? COL[k][0] : C.soft, opacity: got[k] ? 1 : 0.7, overflow: 'hidden' }]}>
+            {got[k] ? <Sheen every={3600} strength={0.4} delay={k.charCodeAt(1) * 300} /> : null}
             <Svg width={84} height={84} viewBox="0 0 84 84" style={{ opacity: got[k] ? 1 : 0.25 }}><Art k={k} /></Svg>
             <Text style={[s.n, { color: got[k] ? '#fff' : C.text }]}>{t(k)}</Text>
             {!got[k] ? <Text style={[s.w, { color: C.muted }]}>{t(`bWhy${k.slice(1)}` as 'bWhy1')}</Text> : null}

@@ -1,107 +1,177 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View, ViewStyle } from 'react-native';
-import { WebView } from 'react-native-webview';
+import { Animated, Easing, Image, LayoutChangeEvent, PanResponder, Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import Svg, { Circle, Polyline } from 'react-native-svg';
 import { DEFAULT_CENTER } from '../config';
 import type { Fix } from '../geo';
 import { useT } from '../i18n';
 import { useTheme } from '../theme';
 
-// CARTO's Voyager and Dark Matter styles: clean, muted streets that let the route stand out. Free for light use;
-// switch to a paid tile plan before a big launch (set EXPO_PUBLIC_TILE_URL to override). OpenStreetMap is the backup.
-const LIGHT = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-const DARK = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+/**
+ * A small map drawn natively: street tiles are plain images placed on a grid, and the route, ring, pins and your dot
+ * are drawn over them. No web view and no map library, so nothing else has to load.
+ * Tiles: CARTO's Voyager and Dark Matter styles (free for light use) with OpenStreetMap as the backup. Move to a paid
+ * tile plan before a big launch (EXPO_PUBLIC_TILE_URL overrides the style).
+ */
+const HEADERS = { Referer: 'https://hatahati-api.onrender.com/', 'User-Agent': 'HataHati/0.8 (Android)' };
 const OVERRIDE = process.env.EXPO_PUBLIC_TILE_URL;
-// Tile servers (OpenStreetMap in particular) refuse requests that carry no Referer. A page loaded from an inline string has
-// none, so the page is given a real web address as its origin.
-const ORIGIN = 'https://hatahati-api.onrender.com/';
+const SOURCES = (dark: boolean) => [
+  (z: number, x: number, y: number) => OVERRIDE ? OVERRIDE.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y)).replace('{s}', 'a').replace('{r}', '')
+    : `https://${'abc'[(x + y) % 3]}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'rastertiles/voyager'}/${z}/${x}/${y}@2x.png`,
+  (z: number, x: number, y: number) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
+];
 
 export type Pin = { lat: number; lng: number; label?: string };
-type Live = { trail?: Fix[]; me?: { lat: number; lng: number } | null; pins?: Pin[]; ringM?: number | null; follow?: boolean };
+type Props = { trail?: Fix[]; me?: { lat: number; lng: number } | null; pins?: Pin[]; ringM?: number | null; follow?: boolean; interactive?: boolean; style?: ViewStyle };
 
-const html = (dark: boolean, interactive: boolean, c: { lat: number; lng: number }) => `<!doctype html><html><head>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-<style>
-html,body,#m{height:100%;margin:0;background:${dark ? '#0d1226' : '#e9e6f3'}}
-.leaflet-container{font-family:system-ui,sans-serif}
-.me{position:relative;width:20px;height:20px}
-.me i{position:absolute;inset:0;border-radius:50%;background:#F2336D;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-.me b{position:absolute;inset:-10px;border-radius:50%;background:#F2336D;opacity:.35;animation:p 1.8s ease-out infinite}
-@keyframes p{from{transform:scale(.4);opacity:.5}to{transform:scale(1.5);opacity:0}}
-.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#101B3B;border:2px solid #FFB300;display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.35)}
-.pin span{transform:rotate(45deg);color:#FFB300;font-weight:800;font-size:15px}
-.leaflet-control-attribution{font-size:8px;background:rgba(255,255,255,.6)!important;border-radius:8px 0 0 0}
-</style></head><body><div id="m"></div>
-<script>
-function post(x){try{window.ReactNativeWebView.postMessage(x)}catch(e){}}
-window.onerror=function(m){post('js:'+m)};
-var map,casing,line,me,ringL,pinsL,pending=null,errs=0,tl;
-function boot(){
-  map=L.map('m',{zoomControl:false,attributionControl:true,dragging:${interactive},touchZoom:${interactive},scrollWheelZoom:false,doubleClickZoom:${interactive},boxZoom:false,keyboard:false,tap:false}).setView([${c.lat},${c.lng}],16);
-  var url=${JSON.stringify(OVERRIDE ?? (dark ? DARK : LIGHT))};
-  tl=L.tileLayer(url,{maxZoom:19,subdomains:'abcd',referrerPolicy:'origin',crossOrigin:true,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
-  tl.on('tileerror',function(){post('err:'+errs);if(++errs===4){map.removeLayer(tl);tl=L.tileLayer(${JSON.stringify(OSM)},{maxZoom:19,referrerPolicy:'origin',crossOrigin:true,attribution:'© OpenStreetMap'}).addTo(map);}});
-  tl.on('load',function(){post('tiles')});
-  casing=L.polyline([],{color:'#fff',weight:11,opacity:${dark ? 0.12 : 0.9},lineCap:'round',lineJoin:'round'}).addTo(map);
-  line=L.polyline([],{color:'#F2336D',weight:6,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(map);
-  me=L.marker([${c.lat},${c.lng}],{icon:L.divIcon({className:'',html:'<div class="me"><b></b><i></i></div>',iconSize:[20,20],iconAnchor:[10,10]})});
-  ringL=L.layerGroup().addTo(map);pinsL=L.layerGroup().addTo(map);
-  var fix=function(){map.invalidateSize()};setTimeout(fix,100);setTimeout(fix,600);setTimeout(fix,1800);window.addEventListener('resize',fix);
-  post('ready');if(pending)window.setState(pending);
-}
-window.setState=function(s){
-  if(!map){pending=s;return}
-  var pts=(s.trail||[]);casing.setLatLngs(pts);line.setLatLngs(pts);
-  var pos=pts.length?pts[pts.length-1]:(s.me?[s.me.lat,s.me.lng]:null);
-  if(pos){me.setLatLng(pos);if(!map.hasLayer(me))me.addTo(map)}
-  ringL.clearLayers();pinsL.clearLayers();
-  (s.pins||[]).forEach(function(p){L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:'<div class="pin"><span>ক</span></div>',iconSize:[30,30],iconAnchor:[8,30]})}).addTo(pinsL)});
-  var group=[];
-  if(s.ringM&&pos){var rc=L.circle(pos,{radius:s.ringM,color:'#12B5A0',weight:2.5,fillColor:'#12B5A0',fillOpacity:.12,dashArray:'6 6'}).addTo(ringL);map.fitBounds(rc.getBounds(),{padding:[20,20],animate:true,maxZoom:17})}
-  else if(s.follow&&pos){map.panTo(pos,{animate:true,duration:.8})}
-  else if(!s.follow&&pos&&!map._moved){var all=[pos].concat((s.pins||[]).map(function(p){return[p.lat,p.lng]}));map.fitBounds(all,{padding:[28,28],maxZoom:17,animate:false});map._moved=1}
+const worldPx = (lat: number, lng: number, z: number) => {
+  const s = 256 * 2 ** z;
+  const sin = Math.sin((lat * Math.PI) / 180);
+  return { x: ((lng + 180) / 360) * s, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * s };
 };
-function load(srcs,i){
-  if(typeof L!=='undefined'){boot();return}
-  if(i>=srcs.length){post('fail');return}
-  var s=document.createElement('script');s.src=srcs[i];s.onload=boot;s.onerror=function(){load(srcs,i+1)};document.head.appendChild(s);
-}
-load(['https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'],0);
-</script></body></html>`;
+const fromPx = (x: number, y: number, z: number) => {
+  const s = 256 * 2 ** z;
+  const n = Math.PI - (2 * Math.PI * y) / s;
+  return { lat: (180 / Math.PI) * Math.atan(Math.sinh(n)), lng: (x / s) * 360 - 180 };
+};
 
-/** Street map. Shows your route, your position, cafe pins and a walking-distance ring. Needs internet for map tiles. */
-export function MapView({ trail, me, pins, ringM, follow, interactive = true, style }: Live & { interactive?: boolean; style?: ViewStyle }) {
-  const { isDark, C } = useTheme();
+export function MapView({ trail, me, pins, ringM, follow, interactive = true, style }: Props) {
+  const { isDark, C, lite } = useTheme();
   const { lang } = useT();
-  const ref = useRef<React.ComponentRef<typeof WebView>>(null);
-  const ready = useRef(false);
-  const [status, setStatus] = useState<'loading' | 'ok' | 'fail'>('loading');
-  const [why, setWhy] = useState('');
-  const source = useMemo(() => ({ html: html(isDark, interactive, me ?? DEFAULT_CENTER), baseUrl: ORIGIN }), [isDark, interactive]); // eslint-disable-line react-hooks/exhaustive-deps
-  const state = useMemo(() => JSON.stringify({ trail: (trail ?? []).map((f) => [f.lat, f.lng]), me, pins, ringM, follow }), [trail, me, pins, ringM, follow]);
-  useEffect(() => { if (ready.current) ref.current?.injectJavaScript(`window.setState(${state});true;`); }, [state]);
-  useEffect(() => { ready.current = false; setStatus('loading'); const id = setTimeout(() => setStatus((s) => (s === 'loading' ? 'fail' : s)), 12000); return () => clearTimeout(id); }, [source]);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [src, setSrc] = useState(0);
+  const errs = useRef(0);
+  const [loaded, setLoaded] = useState(0);
+  const [dead, setDead] = useState(false);
+  const [z, setZ] = useState(16);
+  const [centre, setCentre] = useState<{ lat: number; lng: number } | null>(null);
+  const moved = useRef(false);
+  const pulse = useRef(new Animated.Value(0)).current;
+
+  const pos = useMemo(() => {
+    const last = trail && trail.length ? trail[trail.length - 1] : null;
+    return last ? { lat: last.lat, lng: last.lng } : me ?? null;
+  }, [trail, me]);
+  const cos = Math.cos(((pos?.lat ?? DEFAULT_CENTER.lat) * Math.PI) / 180);
+
+  // Choose the first view: the ring, or everything worth seeing, or just where you are.
+  useEffect(() => {
+    if (!size.w || moved.current) return;
+    const base = pos ?? DEFAULT_CENTER;
+    if (ringM && pos) {
+      const fit = Math.log2((0.42 * Math.min(size.w, size.h) * 156543.03 * cos) / ringM);
+      setZ(Math.max(12, Math.min(18, Math.floor(fit)))); setCentre(base); return;
+    }
+    if (follow) { setZ(17); setCentre(base); return; }
+    const pts = [...(pos ? [pos] : []), ...(pins ?? [])];
+    if (pts.length > 1) {
+      const lats = pts.map((p) => p.lat), lngs = pts.map((p) => p.lng);
+      const c = { lat: (Math.min(...lats) + Math.max(...lats)) / 2, lng: (Math.min(...lngs) + Math.max(...lngs)) / 2 };
+      let best = 13;
+      for (let zz = 17; zz >= 13; zz--) {
+        const a = worldPx(Math.max(...lats), Math.min(...lngs), zz), b = worldPx(Math.min(...lats), Math.max(...lngs), zz);
+        if (Math.abs(b.x - a.x) < size.w - 90 && Math.abs(b.y - a.y) < size.h - 90) { best = zz; break; }
+      }
+      setZ(best); setCentre(c); return;
+    }
+    setZ(16); setCentre(base);
+  }, [size.w, size.h, ringM, pos?.lat, pos?.lng, pins?.length, follow]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { moved.current = false; }, [ringM]);
+  useEffect(() => { if (follow && pos) setCentre(pos); }, [follow, pos?.lat, pos?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (lite) { pulse.setValue(0); return; }
+    const l = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 1800, easing: Easing.out(Easing.quad), useNativeDriver: true }));
+    l.start();
+    return () => l.stop();
+  }, [lite, pulse]);
+
+  const c = centre ?? pos ?? DEFAULT_CENTER;
+  const cpx = worldPx(c.lat, c.lng, z);
+  const left0 = cpx.x - size.w / 2, top0 = cpx.y - size.h / 2;
+  const tiles: { x: number; y: number }[] = [];
+  if (size.w) {
+    const n = 2 ** z;
+    for (let tx = Math.floor(left0 / 256); tx <= Math.floor((left0 + size.w) / 256); tx++)
+      for (let ty = Math.floor(top0 / 256); ty <= Math.floor((top0 + size.h) / 256); ty++)
+        if (ty >= 0 && ty < n) tiles.push({ x: ((tx % n) + n) % n, y: ty, ...{ rx: tx } } as any);
+  }
+  const place = (lat: number, lng: number) => { const p = worldPx(lat, lng, z); return { x: p.x - left0, y: p.y - top0 }; };
+
+  const pan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => interactive,
+    onMoveShouldSetPanResponder: (_e, g) => interactive && (Math.abs(g.dx) > 4 || Math.abs(g.dy) > 4),
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderMove: (_e, g) => {
+      moved.current = true;
+      const d = { x: g.dx - (last.current.x), y: g.dy - (last.current.y) };
+      last.current = { x: g.dx, y: g.dy };
+      setCentre((cur) => { const base = cur ?? DEFAULT_CENTER; const p = worldPx(base.lat, base.lng, zRef.current); return fromPx(p.x - d.x, p.y - d.y, zRef.current); });
+    },
+    onPanResponderRelease: () => { last.current = { x: 0, y: 0 }; },
+    onPanResponderTerminate: () => { last.current = { x: 0, y: 0 }; },
+  }), [interactive]);
+  const last = useRef({ x: 0, y: 0 });
+  const zRef = useRef(z);
+  zRef.current = z;
+
+  const onTileError = () => {
+    errs.current += 1;
+    if (errs.current === 6 && src === 0) { setSrc(1); }
+    if (errs.current >= 14) setDead(true);
+  };
+  const url = SOURCES(isDark)[src];
+  const bg = isDark ? '#0d1226' : '#e9e6f3';
+  const mpp = (156543.03 * cos) / 2 ** z;
+
   return (
-    <View style={[StyleSheet.absoluteFill, style]}>
-      <WebView ref={ref} source={source} originWhitelist={['about:*', 'https://*']} javaScriptEnabled domStorageEnabled mixedContentMode="always"
-        onMessage={(e) => {
-          const m = e.nativeEvent.data;
-          if (m === 'ready') { ready.current = true; ref.current?.injectJavaScript(`window.setState(${state});true;`); }
-          if (m === 'tiles') setStatus('ok');
-          if (m === 'fail') { setWhy('map library did not load'); setStatus('fail'); }
-          if (m.startsWith('js:') || m.startsWith('err:')) setWhy(m);
-        }}
-        onError={(e) => { setWhy(`web view: ${e.nativeEvent.description}`); setStatus('fail'); }}
-        style={{ backgroundColor: isDark ? '#0d1226' : '#e9e6f3' }} scrollEnabled={false} />
-      {status === 'fail' ? (
-        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? '#0d1226' : '#e9e6f3', padding: 16 }]}>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: bg, overflow: 'hidden' }, style]} onLayout={(e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} {...pan.panHandlers}>
+      {tiles.map((t: any) => {
+        const key = `${z}/${t.rx}/${t.y}/${src}`;
+        return (
+          <Image key={key} source={{ uri: url(z, t.x, t.y), headers: HEADERS }} resizeMode="cover" fadeDuration={lite ? 0 : 200}
+            style={{ position: 'absolute', left: t.rx * 256 - left0, top: t.y * 256 - top0, width: 256, height: 256 }}
+            onLoad={() => setLoaded((n) => n + 1)} onError={onTileError} />
+        );
+      })}
+      {size.w > 0 ? (
+        <Svg width={size.w} height={size.h} style={StyleSheet.absoluteFill} pointerEvents="none">
+          {ringM && pos ? (() => { const p = place(pos.lat, pos.lng); const r = ringM / mpp; return <><Circle cx={p.x} cy={p.y} r={r} fill="#12B5A0" fillOpacity={0.14} /><Circle cx={p.x} cy={p.y} r={r} fill="none" stroke="#12B5A0" strokeWidth={2.5} strokeDasharray="8 6" /></>; })() : null}
+          {trail && trail.length > 1 ? (() => { const pts = trail.map((f) => { const p = place(f.lat, f.lng); return `${p.x},${p.y}`; }).join(' '); return <><Polyline points={pts} fill="none" stroke="#ffffff" strokeOpacity={isDark ? 0.14 : 0.95} strokeWidth={11} strokeLinecap="round" strokeLinejoin="round" /><Polyline points={pts} fill="none" stroke="#F2336D" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" /></>; })() : null}
+        </Svg>
+      ) : null}
+      {size.w > 0 ? (pins ?? []).map((p, i) => { const q = place(p.lat, p.lng); return (
+        <View key={i} pointerEvents="none" style={{ position: 'absolute', left: q.x - 16, top: q.y - 36 }}>
+          <View style={st.pin}><Text style={st.pinT}>ক</Text></View>
+        </View>); }) : null}
+      {size.w > 0 && pos ? (() => { const q = place(pos.lat, pos.lng); return (
+        <View pointerEvents="none" style={{ position: 'absolute', left: q.x - 10, top: q.y - 10, width: 20, height: 20 }}>
+          {!lite ? <Animated.View style={[st.halo, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 2.6] }) }] }]} /> : null}
+          <View style={st.me} />
+        </View>); })() : null}
+      {interactive ? (
+        <View style={st.zoom}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Zoom in" onPress={() => { moved.current = true; setZ((v) => Math.min(18, v + 1)); }} style={st.zb}><Text style={st.zt}>+</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Zoom out" onPress={() => { moved.current = true; setZ((v) => Math.max(11, v - 1)); }} style={st.zb}><Text style={st.zt}>−</Text></Pressable>
+        </View>
+      ) : null}
+      <Text style={st.attr} pointerEvents="none">© OpenStreetMap{src === 0 ? ' © CARTO' : ''}</Text>
+      {dead && loaded === 0 ? (
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: bg, padding: 16 }]}>
           <Text style={{ color: C.text, fontWeight: '800', textAlign: 'center' }}>{lang === 'bn' ? 'ম্যাপ লোড হয়নি' : 'The map could not load'}</Text>
           <Text style={{ color: C.muted, textAlign: 'center', marginTop: 4 }}>{lang === 'bn' ? 'ইন্টারনেট দেখে আবার খুলুন।' : 'Check your internet and open this screen again.'}</Text>
-          {why ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>{why}</Text> : null}
         </View>
       ) : null}
     </View>
   );
 }
+
+const st = StyleSheet.create({
+  pin: { width: 32, height: 32, borderRadius: 16, borderBottomLeftRadius: 2, transform: [{ rotate: '-45deg' }], backgroundColor: '#101B3B', borderWidth: 2, borderColor: '#FFB300', alignItems: 'center', justifyContent: 'center', elevation: 4 },
+  pinT: { color: '#FFB300', fontWeight: '800', fontSize: 15, transform: [{ rotate: '45deg' }] },
+  me: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#F2336D', borderWidth: 3, borderColor: '#fff', elevation: 5 },
+  halo: { position: 'absolute', left: 0, top: 0, width: 20, height: 20, borderRadius: 10, backgroundColor: '#F2336D' },
+  zoom: { position: 'absolute', right: 10, top: 10, gap: 6 },
+  zb: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', elevation: 3 },
+  zt: { fontSize: 22, color: '#101B3B', fontWeight: '800', marginTop: -2 },
+  attr: { position: 'absolute', right: 6, bottom: 3, fontSize: 9, color: '#101B3B', backgroundColor: '#ffffffaa', paddingHorizontal: 4, borderRadius: 4 },
+});

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, ApiError, cacheGet, cacheSet } from '../api';
+import { Bar } from '../components/fx';
 import { Button, Card, H1, Muted } from '../components/ui';
 import { useT } from '../i18n';
 import { F, useTheme } from '../theme';
@@ -58,7 +59,7 @@ export function LeagueScreen({ refresh }: { refresh: () => void }) {
             <View key={q.id} style={[s.quest, q.claimed && { opacity: 0.6 }]}>
               <Text style={s.qT}>{t(`q_${q.id}` as 'q_steps3k')}</Text>
               <Text style={s.qB}>{t('questBonus', { n: num(q.bonus_kamai) })}</Text>
-              <View style={s.track}><View style={[s.fill, { width: `${(q.progress / q.target) * 100}%` }]} /></View>
+              <Bar pct={(q.progress / q.target) * 100} color="#FFB300" track={C.soft} />
               <Text style={s.qP}>{num(q.progress)} / {num(q.target)}</Text>
               {q.claimed ? <Text style={s.qDone}>✓ {t('claimed')}</Text>
                 : q.done ? <Button label={t('claim')} onPress={() => claim(q)} busy={busy === q.id} style={{ minHeight: 44, paddingVertical: 6 }} /> : null}
@@ -77,7 +78,7 @@ export function LeagueScreen({ refresh }: { refresh: () => void }) {
                   <Text style={[s.name, { fontWeight: '800' }]}>{c.campus}{c.campus === lg.my_campus ? '  ★' : ''}</Text>
                   <Text style={s.steps}>{num(c.steps)}</Text>
                 </View>
-                <View style={s.cTrack}><View style={[s.cFill, { width: `${(c.steps / top) * 100}%`, backgroundColor: BARS[CAMPUSES.indexOf(c.campus) % BARS.length] }]} /></View>
+                <Bar pct={(c.steps / top) * 100} color={BARS[CAMPUSES.indexOf(c.campus) % BARS.length]} track={C.soft} height={14} />
               </View>
             );
           })}

@@ -4,6 +4,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { cacheGet, Offer, Wallet } from '../api';
+import { Breathe, Bar, Burst, CountUp, Pop, Sheen } from '../components/fx';
 import { Button, Card, Muted } from '../components/ui';
 import { MapView } from '../components/MapView';
 import { Planet } from '../components/Planet';
@@ -89,7 +90,7 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
                 <View style={s.heroRow}>
                   <View style={s.coin}><View style={s.coinIn}><Text style={s.coinT}>ক</Text></View></View>
                   <View>
-                    <Text style={s.bal}>{digits(balance.toFixed(2))}</Text>
+                    <CountUp value={balance} decimals={2} style={s.bal} format={digits} />
                     <Text style={s.balL}>{t('kamai')}</Text>
                   </View>
                 </View>
@@ -100,6 +101,7 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
                 <View style={{ flexDirection: 'row', height: 8 }}>
                   {Array.from({ length: 12 }).map((_, i) => <View key={i} style={{ flex: 1, backgroundColor: ['#12B5A0', '#FFB300', '#F2336D'][i % 3] }} />)}
                 </View>
+                <Sheen every={5200} strength={0.12} />
                 <View style={s.notchL} /><View style={s.notchR} />
                 <View style={{ padding: 18, paddingTop: 14 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -109,9 +111,11 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
                   <View style={s.dash} />
                   <View style={s.holes}>
                     {Array.from({ length: holes }).map((_, i) => (
-                      <View key={i} style={[s.hole, i < punched && s.holeOn]}>
-                        <Text style={[s.holeT, i < punched && { color: '#101B3B', fontSize: 20 }]}>{i < punched ? 'ক' : digits(i + 1)}</Text>
-                      </View>
+                      <Pop key={i} trigger={i < punched} size={1.3} style={s.holeBox}>
+                        <View style={[s.hole, i < punched && s.holeOn]}>
+                          <Text style={[s.holeT, i < punched && { color: '#101B3B', fontSize: 20 }]}>{i < punched ? 'ক' : digits(i + 1)}</Text>
+                        </View>
+                      </Pop>
                     ))}
                   </View>
                   <Text style={s.tNote}>{t('holeNote', { k: digits(perHole), m: digits(holes) })}</Text>
@@ -124,7 +128,7 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
                     <Text style={s.nTitle} numberOfLines={1}>{balance >= tc ? t('rewardReady', { title: target.title }) : t('toReward', { n: digits((tc - balance).toFixed(2)), title: target.title })}</Text>
                     <Text style={{ color: C.muted, fontWeight: '700' }}>{digits(balance.toFixed(1))} / {digits(tc)}</Text>
                   </View>
-                  <View style={s.track}><View style={[s.fill, { width: `${Math.min(100, (balance / Math.max(tc, 0.01)) * 100)}%` }]} /></View>
+                  <Bar pct={(balance / Math.max(tc, 0.01)) * 100} color="#FFB300" track={C.soft} height={12} />
                   <Muted>{target.business_name}</Muted>
                 </Card>
               ) : null}
@@ -136,13 +140,16 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
             </ScrollView>
           </SafeAreaView>
           <View style={s.ctaWrap} pointerEvents="box-none">
+            <Breathe>
             <Pressable accessibilityRole="button" onPress={w.start} disabled={w.phase === 'starting'} style={({ pressed }) => [s.cta, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }, w.phase === 'starting' && { opacity: 0.6 }]}>
               <View style={{ flex: 1 }}>
                 <Text style={s.ctaT}>{t('startWalk')}</Text>
                 <Text style={s.ctaS}>{t('startWalkSub')}</Text>
               </View>
               <View style={s.play}><Text style={{ fontSize: 22, color: '#F2336D', marginLeft: 3 }}>▶</Text></View>
+              <View style={[StyleSheet.absoluteFill, { borderRadius: 34, overflow: 'hidden' }]} pointerEvents="none"><Sheen every={3000} strength={0.28} /></View>
             </Pressable>
+            </Breathe>
           </View>
         </>
       ) : (
@@ -161,7 +168,7 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View>
-                <Text style={[s.huge, view === 'map' && { color: '#101B3B', textShadowColor: '#ffffffcc', textShadowRadius: 6 }]}>{digits(w.steps)}</Text>
+                <Pop trigger={Math.floor(w.steps / 100)} size={1.06}><Text style={[s.huge, view === 'map' && { color: '#101B3B', textShadowColor: '#ffffffcc', textShadowRadius: 6 }]}>{digits(w.steps)}</Text></Pop>
                 <Text style={[s.hugeL, view === 'map' && { color: '#101B3B' }]}>{t('steps')}</Text>
               </View>
               <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
@@ -174,6 +181,7 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
             </View>
             {w.notice ? <View style={s.notice}><Text style={{ color: '#101B3B', fontSize: 13 }}>{w.notice}</Text></View> : null}
           </SafeAreaView>
+          <View style={StyleSheet.absoluteFill} pointerEvents="none"><Burst fire={punched} /></View>
           {view === 'planet' ? <View style={s.planetWrap} pointerEvents="none"><Planet steps={used} cap={cap} width={W} /></View> : null}
 
           <View style={s.sheet}>
@@ -183,7 +191,7 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
               <View style={s.sStat}><Text style={s.sV}>{digits(punched)}/{digits(holes)}</Text><Text style={s.sL}>{t('ticketShort')}</Text></View>
               <View style={s.sStat}><Text style={s.sV}>{digits(km.toFixed(1))}</Text><Text style={s.sL}>{t('kmWord')}</Text></View>
             </View>
-            <View style={s.sTrack}><View style={[s.sFill, { width: `${Math.min(100, (used / cap) * 100)}%` }]} /></View>
+            <Bar pct={(used / cap) * 100} color="#FFB300" track="#ffffff22" style={{ marginTop: 14 }} />
             <Text style={s.diag}>{w.source ? `${t('steps')}: ${w.source}` : ''}</Text>
             <Pressable accessibilityRole="button" onPress={w.end} disabled={w.phase === 'ending'} style={({ pressed }) => [s.end, (pressed || w.phase === 'ending') && { opacity: 0.8 }]}>
               <Text style={s.endT}>{t('endWalk')}</Text>
@@ -197,7 +205,7 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
         <View style={s.scrim}>
           <Card style={s.summary}>
             <Text style={s.sheetTitle}>{t('walkDone')}</Text>
-            <Text style={s.big}>+{digits(w.summary?.credited ?? '')}</Text>
+            <View><CountUp value={Number(w.summary?.credited ?? 0)} decimals={2} style={s.big} format={(x) => `+${digits(x)}`} /><Burst fire={w.summary?.credited ?? ''} size={26} /></View>
             <Muted style={{ textAlign: 'center' }}>{t('kamai')} · {digits(w.summary?.steps ?? 0)} {t('steps')} · {digits(w.summary?.minutes ?? 0)} {t('mn')}</Muted>
             {w.summary && Number(w.summary.bonus) > 0 ? <Text style={s.bonus}>{t('streakBonus')} +{digits(w.summary.bonus)} ({digits(w.summary.streak)} {t('days')})</Text> : null}
             <Text style={s.balance}>{t('balance')}: {digits(w.summary?.balance ?? '')}</Text>
@@ -229,7 +237,8 @@ const mk = (C: Pal) => StyleSheet.create({
   tTitle: { color: '#fff', fontSize: 20, fontFamily: F.display },
   tSub: { color: '#ffffffb0', fontSize: 13.5 },
   holes: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, marginVertical: 16 },
-  hole: { width: '17.5%', aspectRatio: 1, borderRadius: 99, backgroundColor: '#0b1330', alignItems: 'center', justifyContent: 'center', borderBottomWidth: 0 },
+  holeBox: { width: '17.5%' },
+  hole: { width: '100%', aspectRatio: 1, borderRadius: 99, backgroundColor: '#0b1330', alignItems: 'center', justifyContent: 'center', borderBottomWidth: 0 },
   holeOn: { backgroundColor: '#FFB300', borderBottomWidth: 4, borderBottomColor: '#C98C00' },
   holeT: { color: '#ffffff55', fontStyle: 'italic', fontWeight: '700' },
   tNote: { color: '#ffffffa8', fontSize: 13.5, lineHeight: 19 },

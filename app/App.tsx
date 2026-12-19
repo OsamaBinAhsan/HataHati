@@ -15,6 +15,7 @@ import { Intro } from './src/screens/Intro';
 import { Login } from './src/screens/Login';
 import { Me } from './src/screens/Me';
 import { Move } from './src/screens/Move';
+import { Enter } from './src/components/fx';
 import { LeagueScreen } from './src/screens/League';
 import { Rewards } from './src/screens/Rewards';
 import { Walk } from './src/screens/Walk';
@@ -69,10 +70,10 @@ function Shell() {
         <View style={[StyleSheet.absoluteFill, tab !== 'walk' && s.hidden]} pointerEvents={tab === 'walk' ? 'auto' : 'none'}>
           <Walk wallet={wallet} refresh={refresh} />
         </View>
-        {tab === 'move' ? <Move /> : null}
-        {tab === 'league' ? <LeagueScreen refresh={refresh} /> : null}
-        {tab === 'rewards' ? <Rewards wallet={wallet} refresh={refresh} /> : null}
-        {tab === 'me' ? <Me wallet={wallet} refresh={refresh} onSignedOut={() => { setSignedIn(false); setWallet(null); setTab('walk'); }} /> : null}
+        {tab === 'move' ? <Enter k="move"><Move /></Enter> : null}
+        {tab === 'league' ? <Enter k="league"><LeagueScreen refresh={refresh} /></Enter> : null}
+        {tab === 'rewards' ? <Enter k="rewards"><Rewards wallet={wallet} refresh={refresh} /></Enter> : null}
+        {tab === 'me' ? <Enter k="me"><Me wallet={wallet} refresh={refresh} onSignedOut={() => { setSignedIn(false); setWallet(null); setTab('walk'); }} /></Enter> : null}
       </View>
       <View style={[s.barWrap, { paddingBottom: Math.max(insets.bottom, 10), backgroundColor: C.paper }]}>
         <View style={[s.bar, { backgroundColor: isDark ? '#1B2450' : '#101B3B' }]}>

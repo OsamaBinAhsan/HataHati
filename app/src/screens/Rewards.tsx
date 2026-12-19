@@ -6,6 +6,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, ApiError, cacheGet, cacheSet, Offer, Voucher, Wallet } from '../api';
 import { Button, Card, H1, Muted } from '../components/ui';
+import { Bar, Sheen } from '../components/fx';
 import { currentPlace, haversineM } from '../geo';
 import { MapView } from '../components/MapView';
 import { useT } from '../i18n';
@@ -132,13 +133,14 @@ export function Rewards({ wallet, refresh }: { wallet: Wallet | null; refresh: (
                   {metres !== null ? <View style={s.pill}><Text style={s.pillT}>{metres} m</Text></View> : null}
                   {m !== null ? <View style={s.pill}><Text style={s.pillT}>{t('walkMin', { n: m })}</Text></View> : null}
                 </View>
-                <View style={s.stubTrack}><View style={[s.stubFill, { width: `${Math.min(100, (balance / Math.max(cost, 0.01)) * 100)}%` }]} /></View>
+                <Bar pct={(balance / Math.max(cost, 0.01)) * 100} color="#12B5A0" track="#00000018" height={6} style={{ marginTop: 2 }} />
               </View>
               <View style={s.notchTop} /><View style={s.notchBot} />
               <Pressable accessibilityRole="button" accessibilityLabel={`${t('getVoucher')} ${item.title}`} disabled={!can || buying === item.offer_id} onPress={() => buy(item)}
                 style={[s.stubCost, { backgroundColor: can ? '#FFB300' : isDark ? '#2a3366' : '#ffffff99' }]}>
                 <Text style={[s.costN, !can && { color: C.text }]}>{cost % 1 ? cost.toFixed(1) : cost}</Text>
                 <Text style={[s.costL, !can && { color: C.muted }]}>{buying === item.offer_id ? '…' : can ? t('getVoucher') : t('kamai')}</Text>
+                {can ? <Sheen every={2600} strength={0.4} /> : null}
               </Pressable>
             </View>
           );
@@ -204,7 +206,7 @@ const mk = (C: Pal) => StyleSheet.create({
   pillT: { fontSize: 12, fontWeight: '700', color: C.text },
   stubTrack: { height: 6, borderRadius: 6, backgroundColor: '#00000018', overflow: 'hidden', marginTop: 2 },
   stubFill: { height: '100%', backgroundColor: '#12B5A0', borderRadius: 6 },
-  stubCost: { width: 92, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  stubCost: { overflow: 'hidden', width: 92, alignItems: 'center', justifyContent: 'center', gap: 2 },
   costN: { fontSize: 34, fontFamily: F.display, color: '#101B3B' },
   costL: { fontSize: 12.5, fontWeight: '800', color: '#101B3B' },
   notchTop: { position: 'absolute', right: 80, top: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: C.paper },
