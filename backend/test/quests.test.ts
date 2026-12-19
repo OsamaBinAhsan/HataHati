@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claimQuest, leagueWeek, questsToday } from '../src/quests.js';
+import { claimQuest, leagueWeek, questsToday, setCampus } from '../src/quests.js';
 import { freshDb, makeUser } from './helpers.js';
 
 describe('quests and league', () => {
@@ -36,5 +36,21 @@ describe('quests and league', () => {
     expect(Number(bal.rows[0].balance)).toBeCloseTo(0.5, 2);
     const l = await leagueWeek(db, userId);
     expect(l.you).toMatchObject({ rank: 1, steps: 3200 });
+  });
+  it('ranks campuses by this week\'s steps', async () => {
+    const db = await freshDb();
+    const a = await makeUser(db);
+    const b = await makeUser(db);
+    await setCampus(db, a, 'NSU');
+    await setCampus(db, b, 'IUB');
+    await expect(setCampus(db, a, 'Hogwarts')).rejects.toMatchObject({ code: 'ERR_BAD_CAMPUS' });
+    for (const [u, n] of [[a, 4000], [b, 2500]] as const) {
+      await db.query(
+        `INSERT INTO step_windows(user_id, start_ts, end_ts, raw_steps, validated_steps, recording_method, dominant_activity, valid)
+         VALUES ($1, now() - interval '20 minutes', now() - interval '10 minutes', $2, $2, 'AUTOMATIC', 'WALKING', TRUE)`, [u, n]);
+    }
+    const l = await leagueWeek(db, a);
+    expect(l.campuses.map((c) => c.campus)).toEqual(['NSU', 'IUB']);
+    expect(l.my_campus).toBe('NSU');
   });
 });

@@ -9,13 +9,13 @@ import { Button, Card, H1, Muted } from '../components/ui';
 import { currentPlace, haversineM } from '../geo';
 import { MapView } from '../components/MapView';
 import { useT } from '../i18n';
-import { useTheme } from '../theme';
+import { F, useTheme } from '../theme';
 import type { Pal } from '../theme';
 
 const KEY = 'voucher';
 
 export function Rewards({ wallet, refresh }: { wallet: Wallet | null; refresh: () => void }) {
-  const { C } = useTheme();
+  const { C, isDark } = useTheme();
   const s = useMemo(() => mk(C), [C]);
   const { t } = useT();
   const [offers, setOffers] = useState<Offer[]>([]);
@@ -117,16 +117,32 @@ export function Rewards({ wallet, refresh }: { wallet: Wallet | null; refresh: (
             </View>
           </Card>
         </View>}
-        renderItem={({ item: { o: item, m } }) => (
-          <Card>
-            <Text style={s.title}>{item.title}</Text>
-            <Muted>{item.business_name} · {item.address_text}{m !== null ? ` · ${t('walkMin', { n: m })}` : ''}</Muted>
-            <View style={s.foot}>
-              <Text style={s.cost}>{Number(item.cost_kamai).toFixed(2)} {t('kamai')}</Text>
-              <Button label={t('getVoucher')} onPress={() => buy(item)} busy={buying === item.offer_id} disabled={balance < Number(item.cost_kamai)} style={{ minHeight: 44, paddingVertical: 6 }} />
+        renderItem={({ item: { o: item, m } }) => {
+          const cost = Number(item.cost_kamai);
+          const can = balance >= cost;
+          const metres = m !== null ? m * 80 : null;
+          const tint = Math.abs(item.title.length * 37) % 3;
+          const body = isDark ? ['#2a1d4d', '#14304a', '#3a2a14'][tint] : ['#FFE3EB', '#D7F3EE', '#FFEFC2'][tint];
+          return (
+            <View style={[s.stub, { backgroundColor: body, opacity: can ? 1 : 0.92 }]}>
+              <View style={{ flex: 1, padding: 14, gap: 6 }}>
+                <Text style={s.stubT}>{item.title}</Text>
+                <Text style={s.stubB}>{item.business_name}</Text>
+                <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                  {metres !== null ? <View style={s.pill}><Text style={s.pillT}>{metres} m</Text></View> : null}
+                  {m !== null ? <View style={s.pill}><Text style={s.pillT}>{t('walkMin', { n: m })}</Text></View> : null}
+                </View>
+                <View style={s.stubTrack}><View style={[s.stubFill, { width: `${Math.min(100, (balance / Math.max(cost, 0.01)) * 100)}%` }]} /></View>
+              </View>
+              <View style={s.notchTop} /><View style={s.notchBot} />
+              <Pressable accessibilityRole="button" accessibilityLabel={`${t('getVoucher')} ${item.title}`} disabled={!can || buying === item.offer_id} onPress={() => buy(item)}
+                style={[s.stubCost, { backgroundColor: can ? '#FFB300' : isDark ? '#2a3366' : '#ffffff99' }]}>
+                <Text style={[s.costN, !can && { color: C.text }]}>{cost % 1 ? cost.toFixed(1) : cost}</Text>
+                <Text style={[s.costL, !can && { color: C.muted }]}>{buying === item.offer_id ? '…' : can ? t('getVoucher') : t('kamai')}</Text>
+              </Pressable>
             </View>
-          </Card>
-        )}
+          );
+        }}
       />
       <VoucherModal voucher={voucher} visible={shown && voucher !== null} onClose={() => setShown(false)} />
     </SafeAreaView>
@@ -181,6 +197,18 @@ function VoucherModal({ voucher, visible, onClose }: { voucher: Voucher | null; 
 }
 
 const mk = (C: Pal) => StyleSheet.create({
+  stub: { flexDirection: 'row', borderRadius: 24, overflow: 'hidden', minHeight: 112 },
+  stubT: { fontSize: 20, fontFamily: F.display, color: C.text },
+  stubB: { fontSize: 13.5, color: C.muted },
+  pill: { backgroundColor: C.card, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 },
+  pillT: { fontSize: 12, fontWeight: '700', color: C.text },
+  stubTrack: { height: 6, borderRadius: 6, backgroundColor: '#00000018', overflow: 'hidden', marginTop: 2 },
+  stubFill: { height: '100%', backgroundColor: '#12B5A0', borderRadius: 6 },
+  stubCost: { width: 92, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  costN: { fontSize: 34, fontFamily: F.display, color: '#101B3B' },
+  costL: { fontSize: 12.5, fontWeight: '800', color: '#101B3B' },
+  notchTop: { position: 'absolute', right: 80, top: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: C.paper },
+  notchBot: { position: 'absolute', right: 80, bottom: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: C.paper },
   mapBox: { height: 230, borderRadius: 26, overflow: 'hidden', borderWidth: 1.5, borderColor: C.line },
   mapChip: { position: 'absolute', left: 12, bottom: 12, backgroundColor: '#fff', borderRadius: 99, paddingHorizontal: 14, paddingVertical: 7, elevation: 3 },
   chip: { borderWidth: 1.5, borderColor: C.line, borderRadius: 99, paddingHorizontal: 11, paddingVertical: 5, backgroundColor: C.card },

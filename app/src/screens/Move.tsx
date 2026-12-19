@@ -5,7 +5,7 @@ import { Figure } from '../components/Figure';
 import { Button, Card, H1, Muted } from '../components/ui';
 import { EXS, MUSCLE, PROGRAMS } from '../data';
 import { useT } from '../i18n';
-import { useTheme } from '../theme';
+import { F, useTheme } from '../theme';
 import type { Pal } from '../theme';
 import { logWorkout } from '../workouts';
 
@@ -24,6 +24,14 @@ export function Move() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: C.paper }}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 28 }}>
         <H1>{t('moveT')}</H1>
+        <View style={s.band}>
+          <View style={s.bandIcon}><Text style={{ fontSize: 28 }}>⌚</Text></View>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={s.bandT}>{t('bandT')}</Text>
+            <Text style={s.bandB}>{t('bandB')}</Text>
+          </View>
+          <View style={s.soon}><Text style={{ color: '#101B3B', fontWeight: '800', fontSize: 12 }}>{t('bandSoon')}</Text></View>
+        </View>
         <Text style={s.h2}>{t('programs')}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
           {PROGRAMS.map((p, k) => (
@@ -125,6 +133,11 @@ function Player({ queue, onClose }: { queue: number[]; onClose: () => void }) {
 }
 
 const mk = (C: Pal) => StyleSheet.create({
+  band: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#101B3B', borderRadius: 24, padding: 14 },
+  bandIcon: { width: 56, height: 56, borderRadius: 18, backgroundColor: '#1d2a5c', alignItems: 'center', justifyContent: 'center' },
+  bandT: { color: '#fff', fontSize: 18, fontFamily: F.display },
+  bandB: { color: '#ffffffb0', fontSize: 12.5, lineHeight: 17 },
+  soon: { backgroundColor: '#FFB300', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5 },
   h2: { fontSize: 19, fontWeight: '800', color: C.text },
   prog: { width: 210, borderRadius: 24, padding: 12, gap: 6 },
   thumb: { height: 110, borderRadius: 16, backgroundColor: '#ffffff90', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

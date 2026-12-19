@@ -18,7 +18,7 @@ import { ingestStepWindow } from './steps.js';
 import { deleteAccount } from './ops.js';
 import { googleIdKeys, signInWithGoogle, verifyGoogleIdToken, type GoogleIdKeys } from './google.js';
 import { purchaseVoucher, redeemVoucher } from './vouchers.js';
-import { claimQuest, leagueWeek, questsToday } from './quests.js';
+import { claimQuest, leagueWeek, questsToday, setCampus } from './quests.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -220,6 +220,7 @@ export function buildServer(db: Db, secrets: Secrets, sms: SmsSender, opts: { go
       );
       const L = life.rows[0];
       return {
+        campus: (await db.query<{ campus: string | null }>('SELECT campus FROM users WHERE user_id = $1', [s.userId])).rows[0]?.campus ?? null,
         lifetime_steps: Number(L.steps),
         lifetime_kamai: L.kamai,
         walks_total: Number(L.walks),
@@ -276,6 +277,7 @@ export function buildServer(db: Db, secrets: Secrets, sms: SmsSender, opts: { go
       const { id } = z.object({ id: z.string().max(40) }).parse(req.params);
       return claimQuest(db, s.userId, id);
     });
+    a.post('/v1/me/campus', async (req) => setCampus(db, (await activeWalker(req)).userId, z.object({ campus: z.string().max(20) }).parse(req.body).campus));
     a.get('/v1/league', async (req) => leagueWeek(db, (await activeWalker(req)).userId));
 
     // ---- marketplace

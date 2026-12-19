@@ -67,8 +67,26 @@ export async function leagueWeek(db: Db, userId: string) {
   );
   const rows = top.rows.map((r, i) => ({ rank: i + 1, name: `Walker ${r.code}`, steps: Number(r.steps), you: r.user_id === userId }));
   const mine = rows.find((r) => r.you);
-  return { week_start: await weekStart(db), rows: rows.slice(0, 20), you: mine ? { rank: mine.rank, steps: mine.steps } : null, size: rows.length };
+  const campuses = await db.query<{ campus: string; steps: number; walkers: number }>(
+    `SELECT u.campus, SUM(w.validated_steps)::int AS steps, COUNT(DISTINCT u.user_id)::int AS walkers
+       FROM step_windows w JOIN users u USING (user_id)
+      WHERE w.valid AND u.deleted_at IS NULL AND u.campus IS NOT NULL
+        AND (w.start_ts AT TIME ZONE '${RULES.timezone}')::date >= date_trunc('week', ${DAY})::date
+      GROUP BY u.campus ORDER BY steps DESC LIMIT 8`,
+  );
+  const me = await db.query<{ campus: string | null }>('SELECT campus FROM users WHERE user_id = $1', [userId]);
+  return {
+    week_start: await weekStart(db), rows: rows.slice(0, 20), you: mine ? { rank: mine.rank, steps: mine.steps } : null, size: rows.length,
+    campuses: campuses.rows.map((c) => ({ campus: c.campus, steps: Number(c.steps), walkers: Number(c.walkers) })), my_campus: me.rows[0]?.campus ?? null,
+  };
 }
 async function weekStart(db: Db) {
   return (await db.query<{ d: string }>(`SELECT date_trunc('week', ${DAY})::date::text AS d`)).rows[0].d;
+}
+
+export const CAMPUSES = ['NSU', 'IUB', 'BRAC', 'UIU', 'AIUB', 'Other'] as const;
+export async function setCampus(db: Db, userId: string, campus: string) {
+  if (!(CAMPUSES as readonly string[]).includes(campus)) throw new AppError(400, 'ERR_BAD_CAMPUS', 'Unknown campus');
+  await db.query('UPDATE users SET campus = $2 WHERE user_id = $1', [userId, campus]);
+  return { campus };
 }

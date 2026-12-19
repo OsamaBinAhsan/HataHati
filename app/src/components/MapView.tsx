@@ -12,6 +12,9 @@ const LIGHT = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}
 const DARK = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
 const OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const OVERRIDE = process.env.EXPO_PUBLIC_TILE_URL;
+// Tile servers (OpenStreetMap in particular) refuse requests that carry no Referer. A page loaded from an inline string has
+// none, so the page is given a real web address as its origin.
+const ORIGIN = 'https://hatahati-api.onrender.com/';
 
 export type Pin = { lat: number; lng: number; label?: string };
 type Live = { trail?: Fix[]; me?: { lat: number; lng: number } | null; pins?: Pin[]; ringM?: number | null; follow?: boolean };
@@ -33,12 +36,13 @@ html,body,#m{height:100%;margin:0;background:${dark ? '#0d1226' : '#e9e6f3'}}
 </style></head><body><div id="m"></div>
 <script>
 function post(x){try{window.ReactNativeWebView.postMessage(x)}catch(e){}}
+window.onerror=function(m){post('js:'+m)};
 var map,casing,line,me,ringL,pinsL,pending=null,errs=0,tl;
 function boot(){
   map=L.map('m',{zoomControl:false,attributionControl:true,dragging:${interactive},touchZoom:${interactive},scrollWheelZoom:false,doubleClickZoom:${interactive},boxZoom:false,keyboard:false,tap:false}).setView([${c.lat},${c.lng}],16);
   var url=${JSON.stringify(OVERRIDE ?? (dark ? DARK : LIGHT))};
-  tl=L.tileLayer(url,{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(map);
-  tl.on('tileerror',function(){if(++errs===4){map.removeLayer(tl);tl=L.tileLayer(${JSON.stringify(OSM)},{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);}});
+  tl=L.tileLayer(url,{maxZoom:19,subdomains:'abcd',referrerPolicy:'origin',crossOrigin:true,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+  tl.on('tileerror',function(){post('err:'+errs);if(++errs===4){map.removeLayer(tl);tl=L.tileLayer(${JSON.stringify(OSM)},{maxZoom:19,referrerPolicy:'origin',crossOrigin:true,attribution:'© OpenStreetMap'}).addTo(map);}});
   tl.on('load',function(){post('tiles')});
   casing=L.polyline([],{color:'#fff',weight:11,opacity:${dark ? 0.12 : 0.9},lineCap:'round',lineJoin:'round'}).addTo(map);
   line=L.polyline([],{color:'#F2336D',weight:6,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(map);
@@ -74,7 +78,8 @@ export function MapView({ trail, me, pins, ringM, follow, interactive = true, st
   const ref = useRef<React.ComponentRef<typeof WebView>>(null);
   const ready = useRef(false);
   const [status, setStatus] = useState<'loading' | 'ok' | 'fail'>('loading');
-  const source = useMemo(() => ({ html: html(isDark, interactive, me ?? DEFAULT_CENTER) }), [isDark, interactive]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [why, setWhy] = useState('');
+  const source = useMemo(() => ({ html: html(isDark, interactive, me ?? DEFAULT_CENTER), baseUrl: ORIGIN }), [isDark, interactive]); // eslint-disable-line react-hooks/exhaustive-deps
   const state = useMemo(() => JSON.stringify({ trail: (trail ?? []).map((f) => [f.lat, f.lng]), me, pins, ringM, follow }), [trail, me, pins, ringM, follow]);
   useEffect(() => { if (ready.current) ref.current?.injectJavaScript(`window.setState(${state});true;`); }, [state]);
   useEffect(() => { ready.current = false; setStatus('loading'); const id = setTimeout(() => setStatus((s) => (s === 'loading' ? 'fail' : s)), 12000); return () => clearTimeout(id); }, [source]);
@@ -85,14 +90,16 @@ export function MapView({ trail, me, pins, ringM, follow, interactive = true, st
           const m = e.nativeEvent.data;
           if (m === 'ready') { ready.current = true; ref.current?.injectJavaScript(`window.setState(${state});true;`); }
           if (m === 'tiles') setStatus('ok');
-          if (m === 'fail') setStatus('fail');
+          if (m === 'fail') { setWhy('map library did not load'); setStatus('fail'); }
+          if (m.startsWith('js:') || m.startsWith('err:')) setWhy(m);
         }}
-        onError={() => setStatus('fail')}
+        onError={(e) => { setWhy(`web view: ${e.nativeEvent.description}`); setStatus('fail'); }}
         style={{ backgroundColor: isDark ? '#0d1226' : '#e9e6f3' }} scrollEnabled={false} />
       {status === 'fail' ? (
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? '#0d1226' : '#e9e6f3', padding: 16 }]}>
           <Text style={{ color: C.text, fontWeight: '800', textAlign: 'center' }}>{lang === 'bn' ? 'ম্যাপ লোড হয়নি' : 'The map could not load'}</Text>
           <Text style={{ color: C.muted, textAlign: 'center', marginTop: 4 }}>{lang === 'bn' ? 'ইন্টারনেট দেখে আবার খুলুন।' : 'Check your internet and open this screen again.'}</Text>
+          {why ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>{why}</Text> : null}
         </View>
       ) : null}
     </View>

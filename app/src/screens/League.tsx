@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, ApiError, cacheGet, cacheSet } from '../api';
 import { Button, Card, H1, Muted } from '../components/ui';
@@ -8,7 +8,10 @@ import { F, useTheme } from '../theme';
 import type { Pal } from '../theme';
 
 type Quest = { id: string; kind: string; target: number; bonus_kamai: string; progress: number; done: boolean; claimed: boolean };
-type League = { rows: { rank: number; name: string; steps: number; you: boolean }[]; you: { rank: number; steps: number } | null; size: number };
+type League = { rows: { rank: number; name: string; steps: number; you: boolean }[]; you: { rank: number; steps: number } | null; size: number; campuses: { campus: string; steps: number; walkers: number }[]; my_campus: string | null };
+const CAMPUSES = ['NSU', 'IUB', 'BRAC', 'UIU', 'AIUB', 'Other'];
+const BARS = ['#F2336D', '#12B5A0', '#FFB300', '#7B5CFF', '#2F7BFF', '#8A8FB0'];
+const DOTS = ['#12B5A0', '#F2336D', '#101B3B', '#FFB300', '#7B5CFF', '#2F7BFF'];
 
 export function LeagueScreen({ refresh }: { refresh: () => void }) {
   const { t, lang } = useT();
@@ -34,6 +37,9 @@ export function LeagueScreen({ refresh }: { refresh: () => void }) {
     load();
   }, [load]);
 
+  const pickCampus = async (c: string) => {
+    try { await api('POST', '/v1/me/campus', { campus: c }); await load(); } catch (e) { Alert.alert(t('error'), e instanceof ApiError ? e.message : t('error')); }
+  };
   const claim = async (q: Quest) => {
     setBusy(q.id);
     try { await api('POST', `/v1/quests/${q.id}/claim`); await load(); refresh(); }
@@ -60,14 +66,40 @@ export function LeagueScreen({ refresh }: { refresh: () => void }) {
           ))}
         </ScrollView>
 
-        <Text style={s.h2}>{t('leagueWeek')}</Text>
-        <Card style={{ gap: 6 }}>
+        <Text style={s.h2}>{t('campusT')}</Text>
+        <Card style={{ gap: 10 }}>
+          {lg && lg.campuses.length === 0 ? <Muted>{t('leagueEmpty')}</Muted> : null}
+          {lg?.campuses.map((c, i) => {
+            const top = lg.campuses[0].steps || 1;
+            return (
+              <View key={c.campus} style={{ gap: 4 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text style={[s.name, { fontWeight: '800' }]}>{c.campus}{c.campus === lg.my_campus ? '  ★' : ''}</Text>
+                  <Text style={s.steps}>{num(c.steps)}</Text>
+                </View>
+                <View style={s.cTrack}><View style={[s.cFill, { width: `${(c.steps / top) * 100}%`, backgroundColor: BARS[CAMPUSES.indexOf(c.campus) % BARS.length] }]} /></View>
+              </View>
+            );
+          })}
+          <Text style={[s.qP, { marginTop: 4 }]}>{lg?.my_campus ? t('campusMine', { c: lg.my_campus }) : t('campusPick')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {CAMPUSES.map((c) => (
+              <Pressable key={c} accessibilityRole="button" accessibilityState={{ selected: lg?.my_campus === c }} onPress={() => pickCampus(c)} style={[s.chip, lg?.my_campus === c && { backgroundColor: C.btnDark, borderColor: C.btnDark }]}>
+                <Text style={{ color: lg?.my_campus === c ? '#fff' : C.text, fontWeight: '700', fontSize: 13 }}>{c}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </Card>
+
+        <Text style={s.h2}>{t('topWalkers')}</Text>
+        <Card style={{ gap: 4 }}>
           <Text style={s.you}>{lg?.you ? t('leagueYou', { n: num(lg.you.rank), s: num(lg.you.steps) }) : t('leagueNone')}</Text>
           {lg && lg.rows.length === 0 ? <Muted>{t('leagueEmpty')}</Muted> : null}
           {lg?.rows.map((r) => (
-            <View key={r.rank} style={[s.row, r.you && { backgroundColor: C.soft }]}>
-              <Text style={s.rank}>{r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : num(r.rank)}</Text>
-              <Text style={[s.name, r.you && { fontWeight: '800' }]}>{r.you ? t('walkerName') : r.name}</Text>
+            <View key={r.rank} style={[s.row, r.you && { backgroundColor: C.soft, borderColor: C.pink, borderWidth: 1.5 }]}>
+              <Text style={s.rank}>{num(r.rank)}</Text>
+              <View style={[s.avatar, { backgroundColor: DOTS[r.rank % DOTS.length] }]}><Text style={s.avatarT}>{(r.you ? t('walkerName') : r.name.replace('Walker ', '')).slice(0, 1).toUpperCase()}</Text></View>
+              <Text style={[s.name, r.you && { fontWeight: '800' }]}>{r.you ? `${t('walkerName')} ★` : r.name}</Text>
               <Text style={s.steps}>{num(r.steps)}</Text>
             </View>
           ))}
@@ -78,6 +110,11 @@ export function LeagueScreen({ refresh }: { refresh: () => void }) {
 }
 
 const mk = (C: Pal) => StyleSheet.create({
+  cTrack: { height: 14, borderRadius: 14, backgroundColor: C.soft, overflow: 'hidden' },
+  cFill: { height: '100%', borderRadius: 14 },
+  chip: { borderWidth: 1.5, borderColor: C.line, borderRadius: 99, paddingHorizontal: 13, paddingVertical: 6, backgroundColor: C.card },
+  avatar: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  avatarT: { color: '#fff', fontWeight: '800' },
   h2: { fontSize: 19, fontWeight: '800', color: C.text },
   quest: { width: 210, backgroundColor: C.card, borderColor: C.line, borderWidth: 1.5, borderRadius: 22, padding: 14, gap: 8 },
   qT: { fontSize: 16, fontWeight: '800', color: C.text },
@@ -88,7 +125,7 @@ const mk = (C: Pal) => StyleSheet.create({
   qDone: { color: C.green, fontWeight: '800' },
   you: { fontSize: 16, fontWeight: '800', color: C.text, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 8, borderRadius: 12 },
-  rank: { width: 38, fontSize: 16, color: C.muted, fontWeight: '700' },
+  rank: { width: 28, fontSize: 18, color: C.muted, fontFamily: F.display },
   name: { flex: 1, color: C.text, fontSize: 15 },
   steps: { color: C.text, fontFamily: F.display, fontSize: 16 },
 });

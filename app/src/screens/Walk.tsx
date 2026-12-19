@@ -25,7 +25,7 @@ const W = Dimensions.get('window').width;
 function KeepAwake() { useKeepAwake(); return null; }
 
 export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () => void }) {
-  const { t, lang } = useT();
+  const { t, lang, setLang } = useT();
   const { C } = useTheme();
   const s = useMemo(() => mk(C), [C]);
   const w = useWalk(refresh);
@@ -82,7 +82,10 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
           <SafeAreaView edges={['top']} style={{ flex: 1 }}>
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 150, gap: 14 }}>
               <View>
-                <Text style={s.greet}>{greet}</Text>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={s.greet}>{greet}</Text>
+                  <Pressable accessibilityRole="button" onPress={() => setLang(bn ? 'en' : 'bn')} style={s.langBtn}><Text style={{ color: C.text, fontWeight: '800', fontSize: 13 }}>{bn ? 'EN' : 'বাংলা'}</Text></Pressable>
+                </View>
                 <View style={s.heroRow}>
                   <View style={s.coin}><View style={s.coinIn}><Text style={s.coinT}>ক</Text></View></View>
                   <View>
@@ -97,11 +100,13 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
                 <View style={{ flexDirection: 'row', height: 8 }}>
                   {Array.from({ length: 12 }).map((_, i) => <View key={i} style={{ flex: 1, backgroundColor: ['#12B5A0', '#FFB300', '#F2336D'][i % 3] }} />)}
                 </View>
+                <View style={s.notchL} /><View style={s.notchR} />
                 <View style={{ padding: 18, paddingTop: 14 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
                     <Text style={s.tTitle}>{t('ticketT')}</Text>
                     <Text style={s.tSub}>{t('punched', { n: digits(punched), m: digits(holes) })}</Text>
                   </View>
+                  <View style={s.dash} />
                   <View style={s.holes}>
                     {Array.from({ length: holes }).map((_, i) => (
                       <View key={i} style={[s.hole, i < punched && s.holeOn]}>
@@ -205,6 +210,10 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
 }
 
 const mk = (C: Pal) => StyleSheet.create({
+  langBtn: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1.5, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 5 },
+  notchL: { position: 'absolute', left: -11, top: 74, width: 22, height: 22, borderRadius: 11, backgroundColor: C.paper },
+  notchR: { position: 'absolute', right: -11, top: 74, width: 22, height: 22, borderRadius: 11, backgroundColor: C.paper },
+  dash: { height: 0, borderTopWidth: 2, borderColor: '#ffffff33', borderStyle: 'dashed', marginTop: 10 },
   miniMap: { height: 190, borderRadius: 26, overflow: 'hidden', borderWidth: 1.5, borderColor: C.line },
   miniChip: { position: 'absolute', left: 12, bottom: 12, backgroundColor: '#fff', borderRadius: 99, paddingHorizontal: 14, paddingVertical: 7, elevation: 3 },
   greet: { color: C.muted, fontSize: 15 },
