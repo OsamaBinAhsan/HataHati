@@ -1,14 +1,15 @@
 // Business rules live here so they can be tuned from pilot data.
 export const RULES = {
-  stepsPerKamai: 1000,
+  stepsPerKamai: 2000, // 0.5 Kamai per 1,000 steps
   dailyStepCap: 10_000, // free tier; counted per Asia/Dhaka calendar day
   // Plus tier (paid): earns faster and has a higher daily cap.
   plusMultiplier: 2,
   plusDailyStepCap: 20_000,
   // Streak: reach streakMinSteps validated steps in a Dhaka day to extend the streak.
   streakMinSteps: 5_000,
-  streakBonusPerDayCents: 5, // 0.05 Kamai per streak day...
-  streakBonusMaxDays: 7, // ...up to 7 days (0.35 Kamai/day)
+  streakBonusPerDayCents: 10, // 0.10 Kamai per streak day...
+  streakBonusMaxDays: 5, // ...up to 5 days (0.50 Kamai/day)
+  weeklyVoucherLimit: 3,
   // Referral: both sides get the bonus once the new walker has this many validated steps.
   referralMinSteps: 5_000,
   referralBonusCents: 100,

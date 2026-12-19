@@ -19,7 +19,7 @@ await db.tx(async (q) => {
   await q.query(`INSERT INTO users(phone, role, merchant_id) VALUES ($1, 'MERCHANT', $2) ON CONFLICT (phone) DO NOTHING`, [staffPhone, merchantId]);
   await q.query(
     `INSERT INTO offers(merchant_id, title, cost_kamai, ref_value_bdt) VALUES
-       ($1, '20% off any coffee', 15, 60), ($1, '10% off sandwiches', 8, 30)`,
+       ($1, 'Free coffee', 15, 60), ($1, '20% off a snack', 6, 30), ($1, 'Cha, buy one get one', 18, 40)`,
     [merchantId],
   );
 });

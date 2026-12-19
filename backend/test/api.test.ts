@@ -31,7 +31,7 @@ beforeAll(async () => {
 
 describe('API end to end', () => {
   it('walk, earn, buy a voucher, redeem it at the cafe', async () => {
-    const { merchantId, offerId } = await makeMerchant(db, '0.10');
+    const { merchantId, offerId } = await makeMerchant(db, '0.05');
     await db.query(`INSERT INTO users(phone, role, merchant_id) VALUES ('+8801755000111', 'MERCHANT', $1)`, [merchantId]);
 
     const walker = await login('01711222333');
@@ -67,11 +67,11 @@ describe('API end to end', () => {
       },
     });
     expect(ing.statusCode).toBe(200);
-    expect(ing.json()).toMatchObject({ status: 'PROCESSED', kamai_pending: '0.15', kamai_credited: false, current_balance: '0.00' });
+    expect(ing.json()).toMatchObject({ status: 'PROCESSED', kamai_pending: '0.07', kamai_credited: false, current_balance: '0.00' });
 
     const ended = await app.inject({ method: 'POST', url: '/v1/session/end', headers: auth, payload: { ad_token: 'dev-ad-end00001' } });
     expect(ended.statusCode).toBe(200);
-    expect(ended.json()).toMatchObject({ steps: 150, kamai_credited: '0.15', current_balance: '0.15' });
+    expect(ended.json()).toMatchObject({ steps: 150, kamai_credited: '0.07', current_balance: '0.07' });
 
     const offers = await app.inject({ method: 'GET', url: '/v1/offers', headers: auth });
     expect(offers.json().offers.length).toBeGreaterThan(0);
@@ -79,7 +79,7 @@ describe('API end to end', () => {
     const buy = await app.inject({ method: 'POST', url: '/v1/marketplace/vouchers/purchase', headers: auth, payload: { offer_id: offerId } });
     expect(buy.statusCode).toBe(201);
     const { qr_payload, remaining_balance } = buy.json();
-    expect(remaining_balance).toBe('0.05');
+    expect(remaining_balance).toBe('0.02');
 
     // a walker cannot use the merchant endpoint
     const nope = await app.inject({ method: 'POST', url: '/v1/merchant/redeem', headers: auth, payload: { token_or_code: qr_payload } });

@@ -48,6 +48,14 @@ export async function purchaseVoucher(
     const { merchant_id: merchantId, cost_kamai } = offer.rows[0];
     const cost = toCents(cost_kamai);
 
+    const week = await q.query<{ n: number }>(
+      `SELECT COUNT(*)::int AS n FROM vouchers
+        WHERE user_id = $1 AND status <> 'EXPIRED'
+          AND (created_at AT TIME ZONE '${RULES.timezone}')::date >= date_trunc('week', (now() AT TIME ZONE '${RULES.timezone}')::date)::date`,
+      [userId],
+    );
+    if (Number(week.rows[0].n) >= RULES.weeklyVoucherLimit) throw new AppError(429, 'ERR_WEEKLY_LIMIT', `Limit of ${RULES.weeklyVoucherLimit} vouchers a week reached`);
+
     const voucherId = randomUUID();
     const expiresAt = new Date(now.getTime() + RULES.voucherTtlMinutes * 60_000);
     const wallet = await ownedAccount(q, 'USER_WALLET', userId);

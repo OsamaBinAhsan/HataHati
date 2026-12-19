@@ -30,13 +30,13 @@ describe('ad-gated walk sessions', () => {
     const s = await startSession(db, devAds, u, ad(), at(0));
     const r = await walkIn(u, s.sessionId, 0, 20, 2000);
     expect(r.credited).toBe(false);
-    expect(r.kamaiMinted).toBe('2.00');
+    expect(r.kamaiMinted).toBe('1.00');
     expect(await balanceOf(db, u)).toBe(0); // nothing yet
-    expect((await activeSession(db, u))!.pendingKamai).toBe('2.00');
+    expect((await activeSession(db, u))!.pendingKamai).toBe('1.00');
 
     const done = await endSession(db, devAds, u, ad(), at(25));
-    expect(done).toMatchObject({ steps: 2000, kamaiMinted: '2.00', durationMinutes: 25 });
-    expect(await balanceOf(db, u)).toBe(200);
+    expect(done).toMatchObject({ steps: 2000, kamaiMinted: '1.00', durationMinutes: 25 });
+    expect(await balanceOf(db, u)).toBe(100);
     expect(await activeSession(db, u)).toBeNull();
   });
 
@@ -73,13 +73,13 @@ describe('ad-gated walk sessions', () => {
     const s = await startSession(db, devAds, u, ad(), at(0));
     await walkIn(u, s.sessionId, 0, 60, 6000);
     const done = await endSession(db, devAds, u, ad(), at(65));
-    expect(done.bonusKamai).toBe('0.05');
+    expect(done.bonusKamai).toBe('0.10');
     expect(done.streakDays).toBe(1);
-    expect(await balanceOf(db, u)).toBe(600 + 5);
+    expect(await balanceOf(db, u)).toBe(300 + 10);
     const s2 = await startSession(db, devAds, u, ad(), at(70));
     const more = await walkIn(u, s2.sessionId, 70, 150, 8000); // only 4,000 of these fit under the cap
     expect(more.validatedSteps).toBe(4000);
-    expect((await endSession(db, devAds, u, ad(), at(155))).kamaiMinted).toBe('4.00');
+    expect((await endSession(db, devAds, u, ad(), at(155))).kamaiMinted).toBe('2.00');
   });
 
   it('forfeits a session that is never ended, and frees the daily cap', async () => {

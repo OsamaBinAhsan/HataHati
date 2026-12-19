@@ -11,7 +11,7 @@ export const TILE_ATTRIBUTION = process.env.EXPO_PUBLIC_TILE_ATTRIBUTION ?? '© 
 export const DEFAULT_CENTER = { lat: 23.8151, lng: 90.4256 };
 export const SYNC_EVERY_MS = 5 * 60_000;
 export const LIVE_EVERY_MS = 15_000;
-export const KAMAI_PER_1000_STEPS = 1;
+export const KAMAI_PER_1000_STEPS = 0.5;
 /** OAuth *web* client id from Google Cloud (not the Android one). Empty hides the Google button. */
 export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
 /** 0 hides sign-in by phone number (use when the server has no SMS provider). */

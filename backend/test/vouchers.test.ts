@@ -14,6 +14,12 @@ beforeAll(async () => {
 });
 
 describe('vouchers', () => {
+  it('allows three vouchers a week and no more', async () => {
+    const u = await makeUser(db, 10_000);
+    const { offerId } = await makeMerchant(db, '1.00');
+    for (let i = 0; i < 3; i++) await purchaseVoucher(db, SECRET, u, offerId, NOW);
+    await expect(purchaseVoucher(db, SECRET, u, offerId, NOW)).rejects.toMatchObject({ code: 'ERR_WEEKLY_LIMIT' });
+  });
   it('purchase debits the wallet into escrow and returns a signed QR', async () => {
     const u = await makeUser(db, 4500);
     const { merchantId, offerId } = await makeMerchant(db, '15.00');

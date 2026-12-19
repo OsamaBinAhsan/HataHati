@@ -32,7 +32,7 @@ describe('Plus tier', () => {
     await grantPlus(db, u, 30, day(0));
     const r = await walk(u, 0, 4000, 0, day(0, 100));
     expect(r.plus).toBe(true);
-    expect(r.kamaiMinted).toBe('8.00');
+    expect(r.kamaiMinted).toBe('4.00');
     expect(r.dailyStepCap).toBe(20_000);
   });
   it('lapses after expiry', async () => {
@@ -40,7 +40,7 @@ describe('Plus tier', () => {
     await grantPlus(db, u, 1, day(0));
     const r = await walk(u, 3, 1000);
     expect(r.plus).toBe(false);
-    expect(r.kamaiMinted).toBe('1.00');
+    expect(r.kamaiMinted).toBe('0.50');
   });
   it('extends from the current expiry, not from today', async () => {
     const u = await makeUser(db);
@@ -56,21 +56,21 @@ describe('streaks', () => {
     expect((await walk(u, 0, 3000)).bonusKamai).toBe('0.00');
     const d1 = await walk(u, 0, 2000, 60); // crosses 5,000 today
     expect(d1.streakDays).toBe(1);
-    expect(d1.bonusKamai).toBe('0.05');
+    expect(d1.bonusKamai).toBe('0.10');
     const again = await walk(u, 0, 1000, 120); // same day: no second bonus
     expect(again.bonusKamai).toBe('0.00');
-    expect((await walk(u, 1, 5000)).bonusKamai).toBe('0.10');
+    expect((await walk(u, 1, 5000)).bonusKamai).toBe('0.20');
     expect((await walk(u, 2, 5000)).streakDays).toBe(3);
   });
-  it('resets after a missed day and caps the bonus at 7 days', async () => {
+  it('resets after a missed day and caps the bonus at 5 days', async () => {
     const u = await makeUser(db);
     for (let d = 0; d < 9; d++) await walk(u, d, 5000);
     const nine = await walk(u, 9, 5000);
     expect(nine.streakDays).toBe(10);
-    expect(nine.bonusKamai).toBe('0.35');
+    expect(nine.bonusKamai).toBe('0.50');
     const gap = await walk(u, 12, 5000);
     expect(gap.streakDays).toBe(1);
-    expect(gap.bonusKamai).toBe('0.05');
+    expect(gap.bonusKamai).toBe('0.10');
   });
   it('shows a lapsed streak as zero in the summary', async () => {
     const u = await makeUser(db);
@@ -93,7 +93,7 @@ describe('referrals', () => {
     expect(await balanceOf(db, a)).toBe(0);
     await walk(b, 0, 2000, 60); // total 5,000 -> 5.00 steps, +0.05 streak, +1.00 referral
     expect(await balanceOf(db, a)).toBe(100);
-    expect(await balanceOf(db, b)).toBe(500 + 5 + 100);
+    expect(await balanceOf(db, b)).toBe(250 + 10 + 100);
     await walk(b, 0, 1000, 120);
     expect(await balanceOf(db, a)).toBe(100); // not paid twice
     expect((await growthSummary(db, a)).referrals_rewarded).toBe(1);
@@ -121,7 +121,7 @@ describe('referrals', () => {
       last = b;
     }
     expect(await balanceOf(db, a)).toBe(2000);
-    expect(await balanceOf(db, last)).toBe(500 + 5 + 100);
+    expect(await balanceOf(db, last)).toBe(250 + 10 + 100);
   });
   it('applies a code at signup and ignores a bad one without blocking signup', async () => {
     const a = await makeUser(db);

@@ -31,13 +31,13 @@ async function ingest(userId: string, o: Partial<StepWindowInput> & { s: number;
 }
 
 describe('step ingestion and anti-cheat', () => {
-  it('mints 1 Kamai per 1,000 steps of real walking', async () => {
+  it('mints 0.5 Kamai per 1,000 steps of real walking', async () => {
     const u = await makeUser(db);
     // 15 min, 1,500 steps, 1.1 km: 100 steps/min, 4.4 km/h, 0.73 m per step
     const r = await ingest(u, { s: 0, e: 15, steps: 1500, distanceM: 1100 });
     expect(r.status).toBe('PROCESSED');
-    expect(r.kamaiMinted).toBe('1.50');
-    expect(await balanceOf(db, u)).toBe(150);
+    expect(r.kamaiMinted).toBe('0.75');
+    expect(await balanceOf(db, u)).toBe(75);
   });
 
   it('stops minting at the 10,000 step daily cap', async () => {
@@ -52,7 +52,7 @@ describe('step ingestion and anti-cheat', () => {
       at(240),
     );
     expect(again.kamaiMinted).toBe('0.00');
-    expect(await balanceOf(db, u)).toBe(1005); // 10.00 from steps + 0.05 day-one streak bonus
+    expect(await balanceOf(db, u)).toBe(510); // 5.00 from steps + 0.10 day-one streak bonus
   });
 
   it('flags a slow rickshaw that a speed limit alone would miss', async () => {
@@ -94,7 +94,7 @@ describe('step ingestion and anti-cheat', () => {
     await ingest(u, { s: 0, e: 15, steps: 1500, distanceM: 1100 });
     await expect(ingest(u, { s: 10, e: 25, steps: 1500, distanceM: 1100 })).rejects.toMatchObject({ code: 'ERR_WINDOW_OVERLAP' });
     await expect(ingest(u, { s: 0, e: 15, steps: 1500, distanceM: 1100 })).rejects.toMatchObject({ code: 'ERR_WINDOW_OVERLAP' });
-    expect(await balanceOf(db, u)).toBe(150);
+    expect(await balanceOf(db, u)).toBe(75);
   });
 
   it('rejects future, stale and inverted windows', async () => {
