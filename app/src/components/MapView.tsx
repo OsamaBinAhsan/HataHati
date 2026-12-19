@@ -9,15 +9,15 @@ import { useTheme } from '../theme';
 /**
  * A small map drawn natively: street tiles are plain images placed on a grid, and the route, ring, pins and your dot
  * are drawn over them. No web view and no map library, so nothing else has to load.
- * Tiles: CARTO's Voyager and Dark Matter styles (free for light use) with OpenStreetMap as the backup. Move to a paid
+ * Tiles: OpenStreetMap (CARTO now demands an API key), with the HOT mirror as backup. Move to a paid
  * tile plan before a big launch (EXPO_PUBLIC_TILE_URL overrides the style).
  */
 const HEADERS = { Referer: 'https://hatahati-api.onrender.com/', 'User-Agent': 'HataHati/0.8 (Android)' };
 const OVERRIDE = process.env.EXPO_PUBLIC_TILE_URL;
 const SOURCES = (dark: boolean) => [
   (z: number, x: number, y: number) => OVERRIDE ? OVERRIDE.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y)).replace('{s}', 'a').replace('{r}', '')
-    : `https://${'abc'[(x + y) % 3]}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'rastertiles/voyager'}/${z}/${x}/${y}@2x.png`,
-  (z: number, x: number, y: number) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
+    : `https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
+  (z: number, x: number, y: number) => `https://${'abc'[(x + y) % 3]}.tile.openstreetmap.fr/hot/${z}/${x}/${y}.png`,
 ];
 
 export type Pin = { lat: number; lng: number; label?: string };
