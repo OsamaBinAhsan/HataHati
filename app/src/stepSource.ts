@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { healthState, readSteps } from './health';
-import { readCounter, sensorAvailable, sensorPermission, softAvailable, softSteps, startSoft } from '../modules/step-sensor';
+import { readCounter, sensorAvailable, sensorPermission } from '../modules/step-sensor';
+import { jsSteps, startJs } from './jsPedometer';
 
 export type Source = 'sensor' | 'soft' | 'health';
 export type StepState = 'ready' | 'denied' | 'unavailable' | 'update';
@@ -24,7 +25,7 @@ export async function prepare(askPermission: boolean): Promise<{ state: StepStat
       why = 'hardware counter silent';
     } else why = 'activity permission off';
   } else why = 'no hardware counter';
-  if (softAvailable() && startSoft()) return { state: 'ready', source: 'soft', why: `${why}; motion sensor` };
+  if (startJs()) return { state: 'ready', source: 'soft', why: `${why}; motion sensor` };
   const h = await healthState(askPermission).catch(() => 'unavailable' as const);
   if (h === 'ready') return { state: 'ready', source: 'health', why: `${why}; Health Connect` };
   return { state: h === 'denied' ? 'denied' : h, source: null, why };
@@ -35,7 +36,7 @@ export async function mark(source: Source): Promise<Marker> {
     const c = await readCounter();
     return { source, at: Date.now(), counter: c ?? undefined };
   }
-  if (source === 'soft') { startSoft(); return { source, at: Date.now(), counter: softSteps() ?? 0 }; }
+  if (source === 'soft') { startJs(); return { source, at: Date.now(), counter: jsSteps() }; }
   return { source, at: Date.now() };
 }
 
@@ -51,9 +52,8 @@ export async function stepsSince(m: Marker, now = Date.now()): Promise<Delta | n
     return { steps: Math.max(0, Math.round(steps)), next: { source: 'sensor', at: Date.now(), counter: c }, method: 'AUTOMATIC', origin: 'step_sensor' };
   }
   if (m.source === 'soft') {
-    startSoft();
-    const c = softSteps();
-    if (c === null) return null;
+    startJs();
+    const c = jsSteps();
     const steps = c >= (m.counter ?? 0) ? c - (m.counter ?? 0) : c; // the total restarts when the app does
     return { steps: Math.max(0, Math.round(steps)), next: { source: 'soft', at: Date.now(), counter: c }, method: 'UNKNOWN', origin: 'motion_sensor' };
   }

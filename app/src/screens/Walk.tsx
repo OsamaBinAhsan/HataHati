@@ -189,7 +189,7 @@ export function Walk({ wallet, refresh }: { wallet: Wallet | null; refresh: () =
             <View style={{ flexDirection: 'row' }}>
               <View style={s.sStat}><Text style={s.sV}>{digits(approx)}</Text><Text style={s.sL}>{t('kamai')} · {t('pending')}</Text></View>
               <View style={s.sStat}><Text style={s.sV}>{digits(punched)}/{digits(holes)}</Text><Text style={s.sL}>{t('ticketShort')}</Text></View>
-              <View style={s.sStat}><Text style={s.sV}>{digits(km.toFixed(1))}</Text><Text style={s.sL}>{t('kmWord')}</Text></View>
+              <View style={s.sStat}><Text style={s.sV}>{digits(km.toFixed(2))}</Text><Text style={s.sL}>{t('kmWord')}</Text></View>
             </View>
             <Bar pct={(used / cap) * 100} color="#FFB300" track="#ffffff22" style={{ marginTop: 14 }} />
             <Text style={s.diag}>{w.source ? `${t('steps')}: ${w.source}` : ''}</Text>

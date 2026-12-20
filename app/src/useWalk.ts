@@ -53,7 +53,7 @@ export function useWalk(onWalletChange: () => void) {
       { accuracy: Location.Accuracy.High, timeInterval: 5000, distanceInterval: 5 },
       (p) => {
         // Poor fixes would add fake distance (or hide real distance), so they are dropped.
-        if ((p.coords.accuracy ?? 999) > 25) return;
+        if ((p.coords.accuracy ?? 999) > 50) return;
         const f = { lat: p.coords.latitude, lng: p.coords.longitude, t: p.timestamp };
         fixes.current.push(f);
         setTrail((old) => [...old.slice(-600), f]);

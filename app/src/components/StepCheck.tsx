@@ -3,7 +3,8 @@ import { Text, View } from 'react-native';
 import { readSteps } from '../health';
 import { useT } from '../i18n';
 import { mark, prepare, stepsSince, type Marker } from '../stepSource';
-import { diag, moduleLoaded, readCounter, sensorAvailable, sensorPermission, softAvailable } from '../../modules/step-sensor';
+import { jsDiag } from '../jsPedometer';
+import { diag, moduleLoaded, readCounter, sensorAvailable, sensorPermission } from '../../modules/step-sensor';
 import { useTheme } from '../theme';
 import { Button, Card, Muted } from './ui';
 
@@ -28,7 +29,7 @@ export function StepCheck() {
     try { const d = await stepsSince(m.current.sensor); setSensor(d ? d.steps : null); } catch { setSensor(null); }
     try { const d = await stepsSince(m.current.health); setHealth(d ? d.steps : null); } catch { setHealth(null); }
     try { const d = await stepsSince(m.current.soft); setSoft(d ? d.steps : null); } catch { setSoft(null); }
-    setRaw(diag());
+    setRaw(`${diag()}\n${jsDiag()}`);
   };
 
   useEffect(() => {
@@ -45,7 +46,7 @@ export function StepCheck() {
     try { method = (await readSteps(new Date(Date.now() - 3_600_000), new Date())).method; } catch { /* not readable */ }
     const perm = await sensorPermission(false);
     setInfo(
-      `module: ${moduleLoaded() ? 'loaded' : 'MISSING'}, activity permission: ${perm ? 'on' : 'OFF'}, accelerometer: ${softAvailable() ? 'yes' : 'no'}\n` +
+      `module: ${moduleLoaded() ? 'loaded' : 'MISSING'}, activity permission: ${perm ? 'on' : 'OFF'}\n` +
       `${bn ? 'ফোনের স্টেপ সেন্সর' : 'Phone step sensor'}: ${hasSensor ? (bn ? 'আছে' : 'found') : (bn ? 'নেই' : 'not found')}\n` +
       `${bn ? 'ব্যবহৃত উৎস' : 'Source used for walks'}: ${p.source ?? (bn ? 'কোনোটি নয়' : 'none')} (${p.why})\n` +
       `Health Connect: ${method ? method.toLowerCase() : (bn ? 'কোনো ডেটা নেই' : 'no recent data')}`,
