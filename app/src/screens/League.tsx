@@ -70,7 +70,7 @@ export function LeagueScreen({ refresh }: { refresh: () => void }) {
         <Text style={s.h2}>{t('campusT')}</Text>
         <Card style={{ gap: 10 }}>
           {lg && lg.campuses.length === 0 ? <Muted>{t('leagueEmpty')}</Muted> : null}
-          {lg?.campuses.map((c, i) => {
+          {lg?.campuses.map((c) => {
             const top = lg.campuses[0].steps || 1;
             return (
               <View key={c.campus} style={{ gap: 4 }}>
@@ -111,8 +111,6 @@ export function LeagueScreen({ refresh }: { refresh: () => void }) {
 }
 
 const mk = (C: Pal) => StyleSheet.create({
-  cTrack: { height: 14, borderRadius: 14, backgroundColor: C.soft, overflow: 'hidden' },
-  cFill: { height: '100%', borderRadius: 14 },
   chip: { borderWidth: 1.5, borderColor: C.line, borderRadius: 99, paddingHorizontal: 13, paddingVertical: 6, backgroundColor: C.card },
   avatar: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
   avatarT: { color: '#fff', fontWeight: '800' },
@@ -120,8 +118,6 @@ const mk = (C: Pal) => StyleSheet.create({
   quest: { width: 210, backgroundColor: C.card, borderColor: C.line, borderWidth: 1.5, borderRadius: 22, padding: 14, gap: 8 },
   qT: { fontSize: 16, fontWeight: '800', color: C.text },
   qB: { color: C.green, fontWeight: '800', fontFamily: F.display, fontSize: 16 },
-  track: { height: 10, borderRadius: 10, backgroundColor: C.soft, overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: '#FFB300', borderRadius: 10 },
   qP: { color: C.muted, fontSize: 13 },
   qDone: { color: C.green, fontWeight: '800' },
   you: { fontSize: 16, fontWeight: '800', color: C.text, marginBottom: 4 },

@@ -14,7 +14,7 @@ import { useTheme } from '../theme';
  */
 const HEADERS = { Referer: 'https://hatahati-api.onrender.com/', 'User-Agent': 'HataHati/0.8 (Android)' };
 const OVERRIDE = process.env.EXPO_PUBLIC_TILE_URL;
-const SOURCES = (dark: boolean) => [
+const SOURCES = [
   (z: number, x: number, y: number) => OVERRIDE ? OVERRIDE.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y)).replace('{s}', 'a').replace('{r}', '')
     : `https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
   (z: number, x: number, y: number) => `https://${'abc'[(x + y) % 3]}.tile.openstreetmap.fr/hot/${z}/${x}/${y}.png`,
@@ -119,7 +119,7 @@ export function MapView({ trail, me, pins, ringM, follow, interactive = true, st
     if (errs.current === 6 && src === 0) { setSrc(1); }
     if (errs.current >= 14) setDead(true);
   };
-  const url = SOURCES(isDark)[src];
+  const url = SOURCES[src];
   const bg = isDark ? '#0d1226' : '#e9e6f3';
   const mpp = (156543.03 * cos) / 2 ** z;
 

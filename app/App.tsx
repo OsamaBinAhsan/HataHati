@@ -115,5 +115,4 @@ const s = StyleSheet.create({
   tab: { height: 50, minWidth: 50, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 25 },
   tabOn: { backgroundColor: '#FFB300' },
   tabText: { fontSize: 14, fontWeight: '800', color: '#101B3B' },
-  dot: { width: 20, height: 3, borderRadius: 2, backgroundColor: '#FFB300', marginTop: 3 },
 });

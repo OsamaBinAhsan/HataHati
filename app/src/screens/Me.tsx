@@ -15,7 +15,7 @@ import type { Pal } from '../theme';
 export function Me({ wallet, refresh, onSignedOut }: { wallet: Wallet | null; refresh: () => void; onSignedOut: () => void }) {
   const { C } = useTheme();
   const s = useMemo(() => mk(C), [C]);
-  const { t, lang, setLang } = useT();
+  const { t, lang } = useT();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
 

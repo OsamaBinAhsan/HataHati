@@ -1,11 +1,10 @@
-import React, { useEffect, useRef, useState, useMemo} from 'react';
+import React, { useEffect, useRef, useState} from 'react';
 import { Text, View } from 'react-native';
 import { readSteps } from '../health';
 import { useT } from '../i18n';
 import { mark, prepare, stepsSince, type Marker } from '../stepSource';
 import { diag, moduleLoaded, readCounter, sensorAvailable, sensorPermission, softAvailable } from '../../modules/step-sensor';
 import { useTheme } from '../theme';
-import type { Pal } from '../theme';
 import { Button, Card, Muted } from './ui';
 
 /**

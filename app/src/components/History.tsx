@@ -1,9 +1,8 @@
-import React, { useEffect, useState, useMemo} from 'react';
+import React, { useEffect, useState} from 'react';
 import { Text, View } from 'react-native';
 import { api, cacheGet, cacheSet } from '../api';
 import { useT } from '../i18n';
 import { useTheme } from '../theme';
-import type { Pal } from '../theme';
 import { Card, Muted } from './ui';
 
 type Walk = { session_id: string; started_at: string; steps: number; kamai: string };

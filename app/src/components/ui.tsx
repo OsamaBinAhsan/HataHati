@@ -38,15 +38,6 @@ export const Muted = ({ children, style }: { children: React.ReactNode; style?: 
   return <Text style={[s.muted, { color: C.muted }, style]}>{children}</Text>;
 };
 
-export function Stat({ value, label }: { value: string; label: string }) {
-  const { C } = useTheme();
-  return (
-    <View style={{ flex: 1 }}>
-      <Text style={[s.statV, { color: C.text }]}>{value}</Text>
-      <Text style={[s.statL, { color: C.muted }]}>{label}</Text>
-    </View>
-  );
-}
 
 const s = StyleSheet.create({
   btn: { minHeight: 56, borderRadius: R.button, paddingHorizontal: 20, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },

@@ -5,8 +5,6 @@ export const DEV_ADS = process.env.EXPO_PUBLIC_DEV_ADS === '1';
 /** AdMob rewarded ad unit id. Empty = Google's test ad. */
 export const ADMOB_REWARDED_UNIT = process.env.EXPO_PUBLIC_ADMOB_REWARDED ?? '';
 /** Raster map tiles. OpenStreetMap's free servers are for light use only; switch to a paid tile service before a big launch. */
-export const TILE_URL = process.env.EXPO_PUBLIC_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-export const TILE_ATTRIBUTION = process.env.EXPO_PUBLIC_TILE_ATTRIBUTION ?? '© OpenStreetMap contributors';
 /** Where the phone looks first when it has no GPS fix yet (NSU, Bashundhara). */
 export const DEFAULT_CENTER = { lat: 23.8151, lng: 90.4256 };
 export const SYNC_EVERY_MS = 5 * 60_000;

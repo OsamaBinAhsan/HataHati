@@ -117,7 +117,5 @@ const s = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center' },
   sv: { color: '#fff', fontWeight: '800', fontSize: 18 },
   sl: { color: '#ffffffcc', fontSize: 10.5 },
-  bar: { height: 7, borderRadius: 7, backgroundColor: 'rgba(0,0,0,0.3)', marginTop: 10, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 7, backgroundColor: '#6ff2dc' },
   xp: { color: '#ffffffd9', fontSize: 11.5, marginTop: 5 },
 });
