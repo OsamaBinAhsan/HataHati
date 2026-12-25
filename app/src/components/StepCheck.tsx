@@ -3,8 +3,7 @@ import { Text, View } from 'react-native';
 import { readSteps } from '../health';
 import { useT } from '../i18n';
 import { mark, prepare, stepsSince, type Marker } from '../stepSource';
-import { jsDiag } from '../jsPedometer';
-import { diag, moduleLoaded, readCounter, sensorAvailable, sensorPermission } from '../../modules/step-sensor';
+import { pedometerDiag } from '../pedometer';
 import { useTheme } from '../theme';
 import { Button, Card, Muted } from './ui';
 
@@ -20,16 +19,14 @@ export function StepCheck() {
   const [sensor, setSensor] = useState<number | null>(null);
   const [health, setHealth] = useState<number | null>(null);
   const [info, setInfo] = useState<string>('');
-  const m = useRef<{ sensor: Marker; health: Marker; soft: Marker } | null>(null);
-  const [soft, setSoft] = useState<number | null>(null);
+  const m = useRef<{ sensor: Marker; health: Marker } | null>(null);
   const [raw, setRaw] = useState('');
 
   const tick = async () => {
     if (!m.current) return;
     try { const d = await stepsSince(m.current.sensor); setSensor(d ? d.steps : null); } catch { setSensor(null); }
     try { const d = await stepsSince(m.current.health); setHealth(d ? d.steps : null); } catch { setHealth(null); }
-    try { const d = await stepsSince(m.current.soft); setSoft(d ? d.steps : null); } catch { setSoft(null); }
-    setRaw(`${diag()}\n${jsDiag()}`);
+    setRaw(pedometerDiag());
   };
 
   useEffect(() => {
@@ -41,17 +38,15 @@ export function StepCheck() {
 
   const start = async () => {
     const p = await prepare(true);
-    const hasSensor = sensorAvailable() && (await readCounter()) !== null;
+    const hasSensor = p.source === 'sensor';
     let method = '';
     try { method = (await readSteps(new Date(Date.now() - 3_600_000), new Date())).method; } catch { /* not readable */ }
-    const perm = await sensorPermission(false);
     setInfo(
-      `module: ${moduleLoaded() ? 'loaded' : 'MISSING'}, activity permission: ${perm ? 'on' : 'OFF'}\n` +
       `${bn ? 'ফোনের স্টেপ সেন্সর' : 'Phone step sensor'}: ${hasSensor ? (bn ? 'আছে' : 'found') : (bn ? 'নেই' : 'not found')}\n` +
       `${bn ? 'ব্যবহৃত উৎস' : 'Source used for walks'}: ${p.source ?? (bn ? 'কোনোটি নয়' : 'none')} (${p.why})\n` +
       `Health Connect: ${method ? method.toLowerCase() : (bn ? 'কোনো ডেটা নেই' : 'no recent data')}`,
     );
-    m.current = { sensor: await mark('sensor'), health: await mark('health'), soft: await mark('soft') };
+    m.current = { sensor: await mark('sensor'), health: await mark('health') };
     setSensor(0); setHealth(0);
     setRunning(true);
   };
@@ -66,8 +61,6 @@ export function StepCheck() {
         <View style={{ gap: 4 }}>
           <Text style={{ fontSize: 28, fontWeight: '800', color: C.text }}>{sensor === null ? '–' : sensor}</Text>
           <Muted>{bn ? 'ফোনের সেন্সর' : 'Phone sensor'}</Muted>
-          <Text style={{ fontSize: 28, fontWeight: '800', color: C.text }}>{soft === null ? '–' : soft}</Text>
-          <Muted>{bn ? 'মোশন সেন্সর' : 'Motion sensor'}</Muted>
           <Text style={{ fontSize: 28, fontWeight: '800', color: C.text }}>{health === null ? '–' : health}</Text>
           <Muted>Health Connect {bn ? '(কিছুটা দেরিতে আসতে পারে)' : '(can lag behind)'}</Muted>
           <Muted>{info}</Muted>
