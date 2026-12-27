@@ -32,7 +32,7 @@ describe('ad-gated walk sessions', () => {
     expect(r.credited).toBe(false);
     expect(r.kamaiMinted).toBe('1.00');
     expect(await balanceOf(db, u)).toBe(0); // nothing yet
-    expect((await activeSession(db, u))!.pendingKamai).toBe('1.00');
+    expect((await activeSession(db, u, at(30)))!.pendingKamai).toBe('1.00');
 
     const done = await endSession(db, devAds, u, ad(), at(25));
     expect(done).toMatchObject({ steps: 2000, kamaiMinted: '1.00', durationMinutes: 25 });
@@ -47,7 +47,7 @@ describe('ad-gated walk sessions', () => {
     const start = ad();
     await startSession(db, devAds, u, start, at(0));
     await expect(endSession(db, devAds, u, start, at(10))).rejects.toMatchObject({ code: 'ERR_AD_ALREADY_USED' });
-    expect(await activeSession(db, u)).not.toBeNull(); // still open: the failed end changed nothing
+    expect(await activeSession(db, u, at(30))).not.toBeNull(); // still open: the failed end changed nothing
     const other = await makeUser(db);
     await expect(startSession(db, devAds, other, start, at(0))).rejects.toMatchObject({ code: 'ERR_AD_ALREADY_USED' });
   });
@@ -86,6 +86,7 @@ describe('ad-gated walk sessions', () => {
     const u = await makeUser(db);
     const s = await startSession(db, devAds, u, ad(), at(0));
     await walkIn(u, s.sessionId, 0, 60, 6000);
+    expect(await activeSession(db, u, at(60 * 4))).toBeNull(); // already gone to the app before the sweep runs
     expect(await abandonStaleSessions(db, at(60 * 4))).toBeGreaterThanOrEqual(1); // sweeps every user, including leftovers from other tests
     expect(await activeSession(db, u)).toBeNull();
     expect(await balanceOf(db, u)).toBe(0);

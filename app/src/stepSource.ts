@@ -1,5 +1,5 @@
 import { healthState, readSteps } from './health';
-import { pedometerReady, pedometerSteps } from './pedometer';
+import { pedometerReady, pedometerSteps, pedometerWhy } from './pedometer';
 
 export type Source = 'sensor' | 'health';
 export type StepState = 'ready' | 'denied' | 'unavailable' | 'update';
@@ -14,7 +14,7 @@ export type Delta = { steps: number; next: Marker; method: 'AUTOMATIC' | 'ACTIVE
  */
 export async function prepare(askPermission: boolean): Promise<{ state: StepState; source: Source | null; why: string }> {
   if (await pedometerReady(askPermission)) return { state: 'ready', source: 'sensor', why: 'phone step counter' };
-  const why = 'phone step counter unavailable or not allowed';
+  const why = pedometerWhy;
   const h = await healthState(askPermission).catch(() => 'unavailable' as const);
   if (h === 'ready') return { state: 'ready', source: 'health', why: `${why}; Health Connect` };
   return { state: h === 'denied' ? 'denied' : h, source: null, why };

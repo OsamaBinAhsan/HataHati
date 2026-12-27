@@ -8,7 +8,7 @@ export const ADMOB_REWARDED_UNIT = process.env.EXPO_PUBLIC_ADMOB_REWARDED ?? '';
 /** Where the phone looks first when it has no GPS fix yet (NSU, Bashundhara). */
 export const DEFAULT_CENTER = { lat: 23.8151, lng: 90.4256 };
 export const SYNC_EVERY_MS = 5 * 60_000;
-export const LIVE_EVERY_MS = 15_000;
+export const LIVE_EVERY_MS = 2_000;
 export const KAMAI_PER_1000_STEPS = 0.5;
 /** OAuth *web* client id from Google Cloud (not the Android one). Empty hides the Google button. */
 export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';

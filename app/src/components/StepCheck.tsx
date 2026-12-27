@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState} from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 import { readSteps } from '../health';
 import { useT } from '../i18n';
 import { mark, prepare, stepsSince, type Marker } from '../stepSource';
@@ -64,6 +64,7 @@ export function StepCheck() {
           <Text style={{ fontSize: 28, fontWeight: '800', color: C.text }}>{health === null ? '–' : health}</Text>
           <Muted>Health Connect {bn ? '(কিছুটা দেরিতে আসতে পারে)' : '(can lag behind)'}</Muted>
           <Muted>{info}</Muted>
+          {sensor === null || sensor === 0 ? <Button label={bn ? "অ্যাপ সেটিংস খুলুন" : "Open app settings"} kind="ghost" onPress={() => Linking.openSettings()} /> : null}
           <Muted>{raw}</Muted>
         </View>
       ) : null}

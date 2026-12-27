@@ -13,10 +13,12 @@ export interface ActiveSession {
   pendingKamai: string;
 }
 
-export async function activeSession(db: Db | { query: Db['query'] }, userId: string): Promise<ActiveSession | null> {
+/** A session older than the limit counts as gone, the same rule that endSession applies, so the app never shows a walk it cannot end. */
+export async function activeSession(db: Db | { query: Db['query'] }, userId: string, now = new Date()): Promise<ActiveSession | null> {
+  const cutoff = new Date(now.getTime() - RULES.sessionMaxHours * 3_600_000).toISOString();
   const s = await db.query<{ session_id: string; started_at: string }>(
-    `SELECT session_id, started_at FROM walk_sessions WHERE user_id = $1 AND status = 'ACTIVE'`,
-    [userId],
+    `SELECT session_id, started_at FROM walk_sessions WHERE user_id = $1 AND status = 'ACTIVE' AND started_at >= $2::timestamptz`,
+    [userId, cutoff],
   );
   if (s.rows.length === 0) return null;
   const t = await db.query<{ steps: number; pending: string }>(
