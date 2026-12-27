@@ -97,6 +97,14 @@ describe('step ingestion and anti-cheat', () => {
     expect(await balanceOf(db, u)).toBe(75);
   });
 
+  it('credits only the steps the ground covered backs up (shaking on the spot earns nothing)', async () => {
+    const u = await makeUser(db);
+    const shake = await ingest(u, { s: 0, e: 5, steps: 80, distanceM: 4 });
+    expect(shake.validatedSteps).toBe(25); // 4 m / 0.4 + 15 slack
+    const walk = await ingest(u, { s: 10, e: 15, steps: 100, distanceM: 80 });
+    expect(walk.validatedSteps).toBe(100);
+  });
+
   it('rejects future, stale and inverted windows', async () => {
     const u = await makeUser(db);
     await expect(ingest(u, { s: 300, e: 315, steps: 100 })).rejects.toMatchObject({ code: 'ERR_FUTURE_TIMESTAMP' });

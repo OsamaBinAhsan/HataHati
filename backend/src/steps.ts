@@ -100,7 +100,9 @@ export async function ingestStepWindow(db: Db, input: StepWindowInput, now = new
 
     const tier = await tierFor(q, input.userId, now);
     const room = Math.max(0, tier.dailyStepCap - usedToday);
-    const validated = reason ? 0 : Math.min(input.steps, room);
+    // With GPS, the ground covered limits the steps: a phone shaken on the spot has steps but no distance.
+    const reachable = input.distanceM == null ? Infinity : Math.floor(input.distanceM / RULES.minWalkStrideM) + RULES.distanceSlackSteps;
+    const validated = reason ? 0 : Math.min(input.steps, room, reachable);
     // 1,000 steps = 1 Kamai (x2 on Plus), floored to 0.01.
     const mintCents = Math.floor((validated * 100 * tier.multiplier) / RULES.stepsPerKamai);
 

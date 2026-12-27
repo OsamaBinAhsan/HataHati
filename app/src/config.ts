@@ -15,3 +15,8 @@ export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
 /** 0 hides sign-in by phone number (use when the server has no SMS provider). */
 export const PHONE_LOGIN = process.env.EXPO_PUBLIC_PHONE_LOGIN !== '0';
 export const API_HOST = API_URL.replace(/^https?:\/\//, '');
+
+// Same numbers as the server's rules: the ground covered limits the steps, and tells us roughly how many a walker took.
+export const MIN_WALK_STRIDE_M = 0.4;
+export const DISTANCE_SLACK_STEPS = 15;
+export const TYPICAL_STRIDE_M = 0.75;

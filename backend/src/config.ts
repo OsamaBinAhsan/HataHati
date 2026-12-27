@@ -22,6 +22,8 @@ export const RULES = {
   maxSpeedKmh: 15, // baseline speed governor from the spec
   // Distance per step. A walker covers roughly 0.5-1.0 m; a rickshaw covers many
   // metres per phone-jostle step. Starting values, to be tuned from labeled trips.
+  minWalkStrideM: 0.4, // steps beyond distance / this (plus the slack) are shaking, not walking, and are not credited
+  distanceSlackSteps: 15, // GPS lags a few seconds behind the feet
   maxStrideM: 1.8,
   minStrideM: 0.15,
   minStepsForStrideCheck: 100,

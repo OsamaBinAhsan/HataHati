@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { api, ApiError, currentUserId } from './api';
 import { showRewardedAd, withAdRetry } from './ads';
-import { LIVE_EVERY_MS, SYNC_EVERY_MS } from './config';
+import { DISTANCE_SLACK_STEPS, LIVE_EVERY_MS, MIN_WALK_STRIDE_M, SYNC_EVERY_MS, TYPICAL_STRIDE_M } from './config';
 import { Fix, locationAllowed, summarise } from './geo';
 import { mark, prepare, stepsSince, type Marker } from './stepSource';
 
@@ -72,7 +72,14 @@ export function useWalk(onWalletChange: () => void) {
           marks.current = { start: w.next, last: marks.current.last.counter === undefined ? w.next : marks.current.last };
           SecureStore.setItemAsync(MARKS, JSON.stringify(marks.current)).catch(() => {});
         }
-        setSteps(w.steps);
+        // Cross-check with GPS: shaking has steps but no distance, and the phone's counter reports a few seconds late,
+        // so while walking at walking pace the distance fills the gap on screen. Credit is decided from the real counter.
+        const g = summarise(fixes.current, session.current.startedAt, Date.now());
+        if (g.distanceM == null) setSteps(w.steps);
+        else {
+          const filled = g.activity === 'WALKING' ? Math.max(w.steps, Math.floor(g.distanceM / TYPICAL_STRIDE_M)) : w.steps;
+          setSteps(Math.min(filled, Math.floor(g.distanceM / MIN_WALK_STRIDE_M) + DISTANCE_SLACK_STEPS));
+        }
         setSource(`${w.next.source}${w.next.counter !== undefined ? ` ${Math.round(w.next.counter)}` : ''}`);
       }
     } catch {
@@ -226,7 +233,15 @@ export function useWalk(onWalletChange: () => void) {
     if (!userId) return;
     setPhase('ending');
     try {
-      // Send everything first so the steps are on the server before the closing ad is even shown.
+      // Phones report steps a few seconds late: wait until the counter stops moving, then send everything first so
+      // the steps are on the server before the closing ad is even shown.
+      let prev = -1, same = 0;
+      for (let i = 0; i < 8 && same < 2 && marks.current; i++) {
+        const c = (await stepsSince(marks.current.last).catch(() => null))?.steps ?? -1;
+        same = c === prev ? same + 1 : 0;
+        prev = c;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
       if (!(await sync())) throw new ApiError(0, 'ERR_OFFLINE', 'offline');
       const token = await showRewardedAd(userId, 'END');
       const r = await withAdRetry(() => api('POST', '/v1/session/end', { ad_token: token }));
